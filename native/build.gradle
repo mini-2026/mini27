@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+// 버전은 android/apktool.yml 한 곳에서만 바꿔요
+def yml = file('../android/apktool.yml').text
+def vCode = ((yml =~ /versionCode:\s*'?(\d+)/)[0][1]) as int
+def vName = ((yml =~ /versionName:\s*'?([0-9.]+)/)[0][1])
+
+android {
+    namespace 'io.github.mini2026.mini27'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.mini2026.mini27'
+        minSdk 24
+        targetSdk 34
+        versionCode vCode
+        versionName vName
+        resourceConfigurations += ['ko']
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    sourceSets { main { assets.srcDirs = ['../android/assets'] } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    dependenciesInfo { includeInApk false; includeInBundle false }
+    lint { checkReleaseBuilds false; abortOnError false }
+    packaging { resources { excludes += ['META-INF/*.version', 'META-INF/*.kotlin_module', 'kotlin/**', 'DebugProbesKt.bin'] } }
+}
+

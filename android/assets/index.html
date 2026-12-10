@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="app-version" content="0.1.06">
+<title>미니27</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="theme-color" content="#fff8ec">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  html,body{margin:0;padding:0;height:100%}
+  img{max-width:100%}
+  [hidden]{display:none!important}
+  :root{
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+</style>
+</head>
+<body><meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="app.css?v=0.1.06">
+
+<div id="app">
+
+  <!-- ─── 상단 바 ─────────────────────────────────── -->
+  <div class="topbar" id="topbar">
+    <button class="pill back" id="btnBack" hidden aria-label="뒤로">←</button>
+    <div class="pill me"><canvas id="meAvatar" width="56" height="56"></canvas>
+      <span class="meTxt"><b id="meLv">Lv.1</b><i id="meName">게스트</i></span></div>
+    <div class="grow"></div>
+    <div class="pill cur"><i class="ic coin"></i><b id="coinN">0</b></div>
+    <div class="pill cur"><i class="ic gem"></i><b id="gemN">0</b></div>
+    <button class="pill icon" data-go="settings" aria-label="설정"><i class="ic gear"></i></button>
+  </div>
+
+  <!-- ─── 로비 ─────────────────────────────────────── -->
+  <section class="screen" data-screen="lobby">
+    <div class="lbScene">
+      <h1 class="logo">미니<em>27</em></h1>
+      <p class="tagline">터치 하나로 노는 12간지 친구들</p>
+      <canvas class="heroChar" id="heroChar" width="360" height="300"></canvas>
+    </div>
+    <div class="lbInfo">
+      <div class="heroName"><b id="heroCharName">코기</b><span id="heroCharRar">에픽</span></div>
+      <div class="heroStars" id="heroStars"></div>
+      <div class="expWrap"><div class="expBar"><i id="heroExp"></i></div><span id="heroExpTxt">0 / 100</span></div>
+    </div>
+    <div class="menu">
+      <button class="big primary lbPlay" data-go="pick"><img class="mni" src="img/ui_play.png" alt="" aria-hidden="true">게임 시작</button>
+      <div class="lbQuick">
+        <button data-go="gacha"><img src="img/ui_gem.png" alt="" aria-hidden="true">뽑기</button>
+        <button data-go="guide"><img src="img/ui_book.png" alt="" aria-hidden="true">가이드</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── 게임 선택 ─────────────────────────────────── -->
+  <section class="screen" data-screen="pick" hidden>
+    <h2 class="title">미니게임 선택</h2>
+    <div class="gameList" id="gameList"></div>
+    <p class="note">하트 3개를 다 쓰면 끝나요. 단계가 올라갈수록 빨라져요.</p>
+  </section>
+
+  <!-- ─── 플레이 ───────────────────────────────────── -->
+  <section class="screen play" data-screen="game" hidden>
+    <div class="playBar">
+      <button class="pill ipill" id="btnPause" aria-label="일시정지"><img src="img/ui_pause.png" alt=""></button>
+      <span class="hintInline" id="gameHint">터치</span>
+    </div>
+    <div class="cabinet"><canvas id="cv" width="480" height="640"></canvas>
+      <div class="pauseMenu" id="pauseMenu" hidden>
+        <b>일시정지</b>
+        <button class="big primary" id="pmResume">이어서 하기</button>
+        <button class="big" id="pmRestart">다시 시작</button>
+        <button class="big" id="pmQuit">그만하기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── 결과 ─────────────────────────────────────── -->
+  <section class="screen" data-screen="result" hidden>
+    <h2 class="title" id="resultTitle">게임 종료</h2>
+    <div class="resultCard">
+      <canvas class="resultChar" id="resultChar" width="240" height="240"></canvas>
+      <div class="scoreLabel">획득 점수</div>
+      <div class="bigScore" id="resScore">0</div>
+      <div class="rewards" id="resRewards"></div>
+      <div class="resRows" id="resRows"></div>
+    </div>
+    <div class="menuRow">
+      <button class="big primary" id="btnRetry">다시 도전하기</button>
+      <button class="big" data-go="lobby">홈으로</button>
+    </div>
+    <div class="menuRow">
+      <button class="big" id="btnShare">기록 문구 복사</button>
+      <button class="big" data-go="rank">랭킹 보기</button>
+    </div>
+  </section>
+
+  <!-- ─── 캐릭터 도감 ───────────────────────────────── -->
+  <section class="screen" data-screen="chars" hidden>
+    <h2 class="title">캐릭터 도감</h2>
+    <input class="search" id="dexSearch" type="search" placeholder="이름 검색" aria-label="캐릭터 검색">
+    <div class="tabs" id="dexTabs"></div>
+    <div class="dexHead"><span id="dexCount">0 / 12</span><button class="pill go" data-go="gacha">뽑기</button></div>
+    <div class="dex" id="dex"></div>
+    <p class="note">총 12종의 12간지 캐릭터를 수집해 보세요!</p>
+  </section>
+
+  <!-- ─── 캐릭터 상세 ───────────────────────────────── -->
+  <section class="screen" data-screen="detail" hidden>
+    <h2 class="title" id="detName">캐릭터</h2>
+    <div class="detStage" id="detStage">
+      <div class="detLvBadge" id="detLvTxt">Lv.1</div>
+      <span class="rarity detRarTop" id="detRar">일반</span>
+      <canvas class="detailChar" id="detailChar" width="400" height="340"></canvas>
+      <div class="detStars" id="detStars"></div>
+    </div>
+    <div class="detCard">
+      <div class="expWrap full"><div class="expBar"><i id="detExp"></i></div><span id="detExpTxt">0 / 100</span></div>
+      <div class="stats" id="detStats"></div>
+    </div>
+    <div class="menuRow">
+      <button class="big primary" id="btnEquipChar">이 친구로 플레이</button>
+      <button class="big" id="btnToCostume">치장</button>
+    </div>
+  </section>
+
+  <!-- ─── 뽑기 ─────────────────────────────────────── -->
+  <section class="screen" data-screen="gacha" hidden>
+    <h2 class="title">캐릭터 뽑기</h2>
+    <div class="gachaBox">
+      <canvas class="gachaChar" id="gachaChar" width="280" height="280"></canvas>
+      <div class="gachaMsg" id="gachaMsg">코인 300으로 12간지 친구를 뽑아요</div>
+      <div class="odds" id="odds"></div>
+    </div>
+    <div class="menuRow">
+      <button class="big primary" id="btnGacha">뽑기 (300)</button>
+      <button class="big" id="btnGacha10">10번 뽑기 (2,700)</button>
+    </div>
+  </section>
+
+  <!-- ─── 치장 ───────────────────────────────────── -->
+  <section class="screen" data-screen="costume" hidden>
+    <h2 class="title">치장 편집</h2>
+    <div class="costumeTop"><canvas id="costumeChar" width="280" height="280"></canvas></div>
+    <div class="tabs" id="cosTabs"></div>
+    <div class="cosGrid" id="cosGrid"></div>
+    <div class="menuRow"><button class="big" id="btnCosReset">기본 외형으로 초기화</button></div>
+  </section>
+
+  <!-- ─── 상점 ─────────────────────────────────────── -->
+  <section class="screen" data-screen="shop" hidden>
+    <h2 class="title">상점</h2>
+    <div class="shopGrid" id="shopGrid"></div>
+  </section>
+
+  <!-- ─── 미션 / 업적 ───────────────────────────────── -->
+  <section class="screen" data-screen="missions" hidden>
+    <h2 class="title">미션</h2>
+    <div class="tabs" id="misTabs"></div>
+    <div class="missionList" id="missionList"></div>
+    <p class="note" id="misNote">일일 미션은 매일 새로 바뀝니다.</p>
+  </section>
+
+  <!-- ─── 랭킹 ─────────────────────────────────────── -->
+  <section class="screen" data-screen="rank" hidden>
+    <h2 class="title">친구 랭킹</h2>
+    <div class="tabs" id="rankTabs"></div>
+    <div class="myRank" id="myRank" hidden></div>
+    <div class="rankList" id="rankList"><p class="note">불러오는 중…</p></div>
+    <p class="note" id="rankNote"></p>
+  </section>
+
+  <!-- ─── 게임 가이드 ───────────────────────────────── -->
+  <section class="screen" data-screen="guide" hidden>
+    <h2 class="title">게임 가이드</h2>
+    <p class="note">모든 게임은 <b>터치 하나</b>로만 해요. 게임마다 터치의 뜻이 달라요.</p>
+    <div class="guideList" id="guideList"></div>
+  </section>
+
+  <!-- ─── 설정 ─────────────────────────────────────── -->
+  <section class="screen" data-screen="settings" hidden>
+    <h2 class="title">설정</h2>
+
+    <div class="setList loginBox" id="loginRow" hidden>
+      <div class="setRow"><span id="loginWho">로그인하면 기록이 계정에 저장됩니다</span></div>
+      <button class="big google" id="btnLogin"><svg class="gmark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.2-.4-4.7H24v8.9h11.8c-.5 2.8-2 5.1-4.4 6.7v5.6h7.1c4.2-3.8 6.6-9.5 6.6-16.5z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.5-5.4l-7.1-5.6c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.3v5.7C7.8 40.8 15.3 46 24 46z"/><path fill="#FBBC05" d="M11.7 28c-.4-1.3-.7-2.6-.7-4s.3-2.7.7-4v-5.7H4.3C2.8 17.3 2 20.6 2 24s.8 6.7 2.3 9.7l7.4-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C35 4.2 30 2 24 2 15.3 2 7.8 7.2 4.3 14.3l7.4 5.7c1.7-5.2 6.6-9.2 12.3-9.2z"/></svg><span id="loginLabel">구글로 로그인</span></button>
+    </div>
+
+    <div class="setList">
+      <label class="setRow"><span class="sl"><img src="img/s_bgm.png" alt="" aria-hidden="true">배경음악</span>
+        <input type="range" id="setBgm" min="0" max="100" step="5"></label>
+      <label class="setRow"><span class="sl"><img src="img/s_vib.png" alt="" aria-hidden="true">진동 (모바일)</span>
+        <input type="checkbox" id="setVib"></label>
+      <div class="setRow"><span class="sl"><img src="img/s_store.png" alt="" aria-hidden="true">저장 위치</span><b id="setStore">이 기기</b></div>
+      <div class="setRow"><span>버전</span><b id="setVer">0.1.05</b></div>
+      <label class="setRow admin" id="adminRow" hidden><span>관리자 모드</span>
+        <input type="checkbox" id="setAdmin"></label>
+    </div>
+
+    <div class="setList" id="adminPanel" hidden>
+      <div class="adminHead">관리자 도구</div>
+      <label class="setRow"><span>무적 (하트 안 깎임)</span>
+        <input type="checkbox" id="admGod"></label>
+      <label class="setRow"><span>시작 단계</span>
+        <select id="admStage">
+          <option value="0">1단계부터</option>
+          <option value="1">2단계부터</option>
+          <option value="2">3단계부터</option>
+          <option value="3">4단계부터</option>
+          <option value="4">5단계부터</option>
+          <option value="5">무한 단계부터</option>
+        </select></label>
+      <div class="menuRow">
+        <button class="big" id="admUnlock">전부 해금</button>
+        <button class="big" id="admRich">재화 지급</button>
+      </div>
+      <p class="note">전부 해금은 캐릭터 12종·치장을 모두 열고, 재화 지급은 코인·보석을 채워요.</p>
+    </div>
+
+    <button class="big danger" id="btnReset">데이터 초기화</button>
+    <p class="note">초기화하면 캐릭터·코인·기록이 모두 사라집니다.</p>
+    <div class="legalRow">
+      <a href="#" id="lnkPrivacy">개인정보처리방침</a><span>·</span><a href="#" id="lnkTerms">이용약관</a>
+    </div>
+  </section>
+
+  <!-- ─── 하단 내비 ─────────────────────────────────── -->
+  <nav class="nav" id="nav">
+    <button data-go="chars"><img class="nvi" src="img/ui_paw.png" alt="" aria-hidden="true"><span>캐릭터</span></button>
+    <button data-go="shop"><img class="nvi" src="img/ui_shop.png" alt="" aria-hidden="true"><span>상점</span></button>
+    <button data-go="lobby" class="home"><img class="nvi" src="img/ui_home.png" alt="" aria-hidden="true"><span>홈</span></button>
+    <button data-go="rank"><img class="nvi" src="img/ui_rank.png" alt="" aria-hidden="true"><span>랭킹</span></button>
+    <button data-go="missions"><img class="nvi" src="img/ui_mission.png" alt="" aria-hidden="true"><span>미션</span></button>
+  </nav>
+
+  <div class="toast" id="toast" hidden></div>
+  <div class="modal" id="modal" hidden>
+    <div class="modalBox" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <p class="modalTitle" id="modalTitle"></p>
+      <p class="modalText" id="modalText"></p>
+      <div class="menuRow">
+        <button class="big" id="modalNo">취소</button>
+        <button class="big primary" id="modalYes">확인</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="chars.js?v=0.1.06"></script>
+<script src="games.js?v=0.1.06"></script>
+<script src="app.js?v=0.1.06"></script>
+<script src="config.js?v=0.1.06"></script>
+<script src="app-info.js?v=0.1.06"></script>
+
+
+
+
+<div id="rotateNotice" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="#5B47B3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><b>세로로 돌려 주세요</b><span>미니27은 세로 화면에서만 할 수 있어요</span></div>
+</body>
+</html>
