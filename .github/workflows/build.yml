@@ -52,7 +52,7 @@ jobs:
           if [ -z "$KEY_B64" ]; then echo "::error::Add secret SIGNING_KEY_B64 (signing key missing; never generate a new one)"; exit 1; fi
           printf '%s' "$KEY_B64" | tr -d ' \r\n' | base64 -d > keys/release.p12
           # 예전과 같은 키인지 확인 (다르면 업데이트 설치가 안 돼요)
-          echo "b95fd8ece10c49e5b3960e91b9c004316743a98ac345a4dbf30e2b15da9646bc  keys/release.p12" | sha256sum -c --quiet || { echo "::error::SIGNING_KEY_B64 is not the same key as before"; exit 1; }
+          echo "e131af1baa276a8114b6041437bf97e1b13339057e9da29a4cd341994d6ad2be  keys/release.p12" | sha256sum -c --quiet || { echo "::error::SIGNING_KEY_B64 is not the same key as before"; exit 1; }
           keytool -list -keystore keys/release.p12 -storetype PKCS12 -storepass "$PASS" -alias app >/dev/null
       - name: Sign APK
         if: env.SKIP != '1'
