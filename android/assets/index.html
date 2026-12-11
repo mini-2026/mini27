@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="0.1.06">
+<meta name="app-version" content="0.1.07">
 <title>미니27</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
@@ -24,7 +24,7 @@
 </style>
 </head>
 <body><meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="app.css?v=0.1.06">
+<link rel="stylesheet" href="app.css?v=0.1.07">
 
 <div id="app">
 
@@ -36,6 +36,7 @@
     <div class="grow"></div>
     <div class="pill cur"><i class="ic coin"></i><b id="coinN">0</b></div>
     <div class="pill cur"><i class="ic gem"></i><b id="gemN">0</b></div>
+    <button class="pill icon sndBtn" aria-label="소리 끄기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <button class="pill icon" data-go="settings" aria-label="설정"><i class="ic gear"></i></button>
   </div>
 
@@ -71,6 +72,7 @@
   <section class="screen play" data-screen="game" hidden>
     <div class="playBar">
       <button class="pill ipill" id="btnPause" aria-label="일시정지"><img src="img/ui_pause.png" alt=""></button>
+      <button class="pill ipill sndBtn" aria-label="소리 끄기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       <span class="hintInline" id="gameHint">터치</span>
     </div>
     <div class="cabinet"><canvas id="cv" width="480" height="640"></canvas>
@@ -254,11 +256,11 @@
   </div>
 </div>
 
-<script src="chars.js?v=0.1.06"></script>
-<script src="games.js?v=0.1.06"></script>
-<script src="app.js?v=0.1.06"></script>
-<script src="config.js?v=0.1.06"></script>
-<script src="app-info.js?v=0.1.06"></script>
+<script src="chars.js?v=0.1.07"></script>
+<script src="games.js?v=0.1.07"></script>
+<script src="app.js?v=0.1.07"></script>
+<script src="config.js?v=0.1.07"></script>
+<script src="app-info.js?v=0.1.07"></script>
 
 
 
