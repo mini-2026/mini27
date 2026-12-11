@@ -123,7 +123,7 @@ canvas{display:block}
 /* ── 플레이 ── */
 .play{gap:10px}
 .cabinet{
-  width:100%;aspect-ratio:480/640;max-height:72vh;margin:0 auto;
+  width:100%;aspect-ratio:480/840;max-height:72vh;margin:0 auto;
   border:4px solid var(--outline);border-radius:22px;overflow:hidden;background:var(--cream);
   box-shadow:0 6px 0 var(--outline),0 20px 40px -18px rgba(74,58,46,.5);
 }
@@ -731,8 +731,8 @@ img.mni{ object-fit:contain }
 /* 게임 판: 세로·가로 모두 480:640 비율을 지키고 화면 안에 다 들어오게 — 높이 기준으로 폭을 정한다 */
 .cabinet{
   position:relative;
-  width:min(100%, calc((100vh - 150px) * .75)); width:min(100%, calc((100dvh - 150px) * .75));
-  max-height:none; aspect-ratio:480/640; height:auto;
+  width:min(100%, calc((100vh - 150px) * .5714)); width:min(100%, calc((100dvh - 150px) * .5714));
+  max-height:none; aspect-ratio:480/840; height:auto;
 }
 /* v17.2 세로 전용: 가로로 눕히면 안내 화면으로 덮고 게임은 멈춘다 */
 #rotateNotice{display:none}
@@ -871,3 +871,19 @@ body:has(#nav[hidden]) #ver{display:none}
 .aiNote{background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px;font-size:13px;color:#4a3a2e}
 .aiNote b{font-size:12px;color:#8a7f73}.aiNote ul{margin:4px 0 0;padding-left:18px;line-height:1.5}
 .aiLink{display:block;margin:10px auto 0;min-height:40px;background:none;border:0;color:#8a7f73;text-decoration:underline;font-size:13px;cursor:pointer}
+
+/* v0.1.xx 게임 화면 크게(VOC): 게임 중엔 상단바를 숨기고 판을 화면 폭 끝까지, 남는 세로 공간 가운데 */
+.sndBtn{color:var(--outline)}
+.sndBtn .x{display:none}
+.sndBtn.off .x{display:inline}
+.sndBtn.off .w{display:none}
+.sndBtn.off{opacity:.7}
+body[data-screen="game"] #app{padding:6px max(4px,env(safe-area-inset-right,0px)) 8px max(4px,env(safe-area-inset-left,0px));min-height:100dvh;height:100dvh}
+body[data-screen="game"] #topbar{display:none}
+body[data-screen="game"] .play{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0}
+body[data-screen="game"] .playBar{justify-content:flex-start;gap:8px}
+body[data-screen="game"] .hintInline{display:none}
+body[data-screen="game"] .cabinet{
+  width:min(100%, calc((100vh - 70px) * .5714)); width:min(100%, calc((100dvh - 70px) * .5714));
+  margin:auto; border-width:3px; border-radius:16px;
+}

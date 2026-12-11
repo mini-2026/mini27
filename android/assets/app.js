@@ -4,8 +4,8 @@
 (function(){
 "use strict";
 
-var LW = 480, LH = 640;
-var FY = 104, FH = 480;
+var LW = 480, LH = 840;
+var FY = 104, FH = 680;   /* 세로로 긴 판 — games.js의 VH와 같게 */
 var OUT = "#4a3a2e";
 var U = Games.util;
 
@@ -32,7 +32,7 @@ var S = {
   best:{ dalyeo:0, neomeo:0, meogeo:0, mujjil:0 },
   missions:{ date:"", day:0, items:[] },
   stats:{ plays:0, bestCombo:0, coinsTotal:0, bestFloors:0 },
-  set:{ bgm:70, vib:true },
+  set:{ bgm:70, vib:true, mute:false },
   admin:{ on:false, stage:0, god:false }
 };
 /* 관리자 도구는 주소 뒤에 ?dev=1 이 있을 때만 보이고 켜진다 */
@@ -72,7 +72,7 @@ function sanitize(o){
     v:3, coins:900, gems:0, owned:{ dog:true }, active:"dog", cos:{}, bought:{}, lv:{}, ach:{},
     best:{}, missions:{ date:"", day:0, items:[] },
     stats:{ plays:0, bestCombo:0, coinsTotal:0, bestFloors:0 },
-    set:{ bgm:70, vib:true }, admin:{ on:false, stage:0, god:false }
+    set:{ bgm:70, vib:true, mute:false }, admin:{ on:false, stage:0, god:false }
   };
   if (!isObj(o)) o = {};
   if (own(o,"coins")) d.coins = num(o.coins, 0, MAXN, 900);
@@ -102,6 +102,7 @@ function sanitize(o){
   if (isObj(o.set)){
     if (own(o.set,"bgm")) d.set.bgm = num(o.set.bgm, 0, 100, 70);
     if (own(o.set,"vib")) d.set.vib = o.set.vib !== false;
+    if (own(o.set,"mute")) d.set.mute = o.set.mute === true;
   }
   if (DEV && isObj(o.admin)){
     d.admin = { on:o.admin.on === true, stage:num(o.admin.stage, 0, 5, 0), god:o.admin.god === true };
@@ -195,7 +196,7 @@ var Snd = (function(){
        효과음은 순간음이라 깔린 배경음악 위로 충분히 뚫고 올라온다.
        기본 볼륨도 효과음 60 → 45 로 내렸다. */
     sfxG.gain.value = 0;   /* 효과음 없음(사용자 규칙) */
-    bgmG.gain.value = (S.set.bgm || 0) / 100 * 0.165;
+    bgmG.gain.value = S.set.mute ? 0 : (S.set.bgm || 0) / 100 * 0.165;
   }
 
   /* ── 목소리 ──
@@ -315,7 +316,7 @@ var Snd = (function(){
 
   function sched(){
     var a = ctx(); if (!a || !cur) return;
-    if (!S.set.bgm) return;
+    if (!S.set.bgm || S.set.mute) return;
     while (nextT < a.currentTime + 0.25){
       var bar = Math.floor(step/8) % cur.prog.length;
       var ch  = CH[cur.prog[bar]] || CH.C;
@@ -1134,6 +1135,16 @@ function showDoc(which){
   }
 }
 $("#setBgm").addEventListener("input", function(e){ S.set.bgm = +e.target.value; Snd.refresh(); save(); });
+/* 소리 끄기 버튼(상단바·게임 화면) — 배경음악 크기는 그대로 두고 켜고 끄기만 */
+function paintMute(){
+  $$(".sndBtn").forEach(function(b){
+    b.setAttribute("aria-label", S.set.mute ? "소리 켜기" : "소리 끄기");
+    b.setAttribute("aria-pressed", S.set.mute ? "true" : "false");
+    b.classList.toggle("off", !!S.set.mute);
+  });
+}
+$$(".sndBtn").forEach(function(b){ b.addEventListener("click", function(){ S.set.mute = !S.set.mute; Snd.refresh(); paintMute(); save(); }); });
+paintMute();
 $("#setVib").addEventListener("change", function(e){ S.set.vib = e.target.checked; save(); buzz(40); });
 $("#btnLogin").addEventListener("click", function(){
   if (!window.MGHAuth || !MGHAuth.enabled) return;

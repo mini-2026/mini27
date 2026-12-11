@@ -8,6 +8,9 @@
 "use strict";
 
 var FW = 480, FH = 480;
+/* 세로로 긴 판(VOC '화면이 작다'): 보이는 필드는 480×VH. 게임 세계는 그대로 480×480이고,
+   옆에서 보는 게임은 세계를 EXT만큼 아래로 내려 위쪽에 하늘을 더 보여 준다. 달려달려는 길이 더 보인다. */
+var VH = 680, EXT = VH - FH;
 var OUT = "#4a3a2e";
 var GIMG = {};
 (function(){ if (typeof Image === "undefined") return;
@@ -209,11 +212,14 @@ var Scene = (function(){
     var BGM = { meadow:"meadow", sky:"sky", dusk:"dusk", snow:"snow", forest:"night", night:"night", desert:"desert", space:"space", moon:"space", mint:"mint", cave:"cave", lava:"lava", gold:"gold", abyss:"abyss" };
     var bi = gimg("bg_" + (BGM[name] || (T[name] ? "" : "meadow")));
     if (bi){
-      ctx.drawImage(bi, 0, 0, 480, gy + 20);
+      /* 비율 그대로 덮기(가로가 남으면 가운데만) — 늘려 그리면 그림이 찌그러진다 */
+      var bh = gy + 20 + EXT, bk = Math.max(480/bi.naturalWidth, bh/bi.naturalHeight);
+      var bw2 = bi.naturalWidth*bk, bh2 = bi.naturalHeight*bk;
+      ctx.drawImage(bi, (480-bw2)/2, gy + 20 - bh2, bw2, bh2);
     } else {
-    var sky = ctx.createLinearGradient(0,0,0,gy+40);
+    var sky = ctx.createLinearGradient(0,-EXT,0,gy+40);
     sky.addColorStop(0, th.sky[0]); sky.addColorStop(1, th.sky[1]);
-    ctx.fillStyle = sky; ctx.fillRect(0,0,480,480);
+    ctx.fillStyle = sky; ctx.fillRect(0,-EXT,480,480+EXT);
 
     var d = DECO[th.deco]; if (d) d(ctx, t, sc);
 
@@ -375,7 +381,7 @@ function makeDalyeo(char){
     /* 단계가 바뀌어도 캐릭터 자리·남은 장애물은 그대로 — 순간이동 없음.
        좌표계를 0으로 당기지 않고 거리만 새로 센다. */
     if (i === 0){ g.px=CW/2; g.py=0; g.steer=1; g.fUp=-400; g.lastHole=null; g.obs=[]; g.gems=[]; g.paws=[]; }
-    else { g.lastHole = g.obs.length ? g.lastHole : g.px; g.fUp = Math.min(g.fUp, g.py - 400); }
+    else { g.lastHole = g.obs.length ? g.lastHole : g.px; g.fUp = Math.min(g.fUp, g.py - 520); }
     g.traveled=0;
     g.grace=Math.max(g.grace||0,.7); g.banner=1.3; g.warn=0;
     setStage(g, i, DD.stages);
@@ -557,12 +563,12 @@ function makeDalyeo(char){
        대신 '하늘 / 길가 / 트랙 바닥 / 질주선 / 가장자리' 다섯 겹으로 입체를 만든다. */
     var sky = bg.sky;
     if (typeof sky === "string") sky = [sky, sky];
-    var skg = ctx.createLinearGradient(0,0,0,FH);
+    var skg = ctx.createLinearGradient(0,0,0,VH);
     skg.addColorStop(0, sky[0]); skg.addColorStop(1, sky[1]);
-    ctx.fillStyle = skg; ctx.fillRect(0,0,FW,FH);
+    ctx.fillStyle = skg; ctx.fillRect(0,0,FW,VH);
 
     ctx.save();
-    ctx.translate(FW/2, FH/2);
+    ctx.translate(FW/2, VH/2);
     ctx.rotate(g.ang);
     ctx.translate(0, DD.BACK);
     ctx.translate(-CW/2, -g.py);
@@ -629,7 +635,7 @@ function makeDalyeo(char){
     }
     ctx.globalAlpha=1;
 
-    var startY = Math.floor((g.py-460)/42)*42;
+    var startY = Math.floor((g.py-540)/42)*42;
     for (y=startY; y<g.py+420; y+=42){
       var sd=Math.abs(Math.floor(y/42));
       cookie(ctx,0,y,20,sd,wall); cookie(ctx,CW,y,20,sd+2,wall);
@@ -669,7 +675,7 @@ function makeDalyeo(char){
 
     if (g.warn){                                 /* 회전 예고 — 깜빡이지 않고 0.8초 동안 서서히 진해진다 */
       ctx.save(); ctx.globalAlpha = clamp(1 - g.randT/0.8, 0.25, 1);
-      ctx.beginPath(); ctx.rect(4,4,FW-8,FH-8);
+      ctx.beginPath(); ctx.rect(4,4,FW-8,VH-8);
       ctx.strokeStyle="#b9a7ff"; ctx.lineWidth=8; ctx.stroke(); ctx.restore();
     }
   };
@@ -941,6 +947,7 @@ function makeNeomeo(char){
     var i;
     /* 하늘·먼산·가까운산·땅을 Scene이 다른 속도로 깔아 준다.
        구름을 직접 굴리던 코드는 Scene 안으로 들어갔다. */
+    ctx.translate(0, EXT);
     Scene.paint(ctx, cfg().s.bg, { y:GY, t:g.time, scroll:g.x });
 
     for (i=0;i<g.foes.length;i++){
@@ -1159,8 +1166,9 @@ function makeEat(char){
           if (gap > best){ best = gap; ix = cx; }
         }
         xs.push(ix);
-        g.items.push({ x:ix, x0:ix, y:-20, bad:isBad, def:def, rot:rnd(-1,1), t:rnd(0,6),
-                       v:lerp(s.fall[0], s.fall[1], g.prog)*c.boost });
+        g.items.push({ x:ix, x0:ix, y:-20-EXT, bad:isBad, def:def, rot:rnd(-1,1), t:rnd(0,6),
+                       /* 판이 길어져 떨어지는 길이 늘었다 — 너무 쉬워지지 않게 속도를 조금 올린다(시간은 약 1.15배) */
+                       v:lerp(s.fall[0], s.fall[1], g.prog)*c.boost*(EA.MY+20+EXT)/((EA.MY+20)*1.15) });
       }
     }
 
@@ -1225,18 +1233,19 @@ function makeEat(char){
 
   g.drawField = function(ctx){
     var i;
+    ctx.translate(0, EXT);
     Scene.paint(ctx, cfg().s.bg, { y:FH-48, t:g.time, scroll:g.time*22 });
 
     /* 과수원 — 위에서 과일이 떨어지는 이유를 화면이 설명해 줘야 한다 */
     ctx.fillStyle = "rgba(60,90,45,.55)";
     for (i=0;i<7;i++){
       var bx = i*78 - 20, bw = 54 + Scene.rnd(i)*36;
-      ctx.beginPath(); ctx.ellipse(bx+bw/2, -8 + Scene.rnd(i+5)*18, bw/2, 26, 0, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(bx+bw/2, -8-EXT + Scene.rnd(i+5)*18, bw/2, 26, 0, 0, 6.2832); ctx.fill();
     }
     ctx.fillStyle = "rgba(40,70,30,.45)";
     for (i=0;i<5;i++){
       var tx = 24 + i*112;
-      ctx.fillRect(tx-4, 0, 8, 16 + Scene.rnd(i+2)*10);
+      ctx.fillRect(tx-4, -EXT, 8, 16 + Scene.rnd(i+2)*10);
     }
 
     /* 받는 선 */
@@ -1338,10 +1347,10 @@ function makeEat(char){
       ctx.save();
       ctx.globalAlpha = on ? 0.9 : 0.6;
       ctx.strokeStyle = "#B9A7FF"; ctx.lineWidth = on ? 9 : 5;
-      ctx.strokeRect(4.5, 4.5, FW-9, FH-9);
+      ctx.strokeRect(4.5, 4.5-EXT, FW-9, VH-9);
       ctx.globalAlpha = 1;
-      rr(ctx, FW/2-84, 10, 168, 34, 17); fs(ctx, on ? "#B9A7FF" : "#FFF8EC", OUT, 3);
-      ctext(ctx, on ? "거꾸로! 과일을 피해" : "곧 거꾸로!", FW/2, 27, 15, on ? "#FFFFFF" : "#7A5FD0", null);
+      rr(ctx, FW/2-84, 10-EXT, 168, 34, 17); fs(ctx, on ? "#B9A7FF" : "#FFF8EC", OUT, 3);
+      ctext(ctx, on ? "거꾸로! 과일을 피해" : "곧 거꾸로!", FW/2, 27-EXT, 15, on ? "#FFFFFF" : "#7A5FD0", null);
       ctx.restore();
     }
     /* 'n / 12' 숫자는 없앴다 — 필드 오른쪽 위는 콤보 자리라 글자가 겹쳐 읽혔다.
@@ -1978,7 +1987,7 @@ function makeBattle(char){
     ctx.restore();
 
     /* 보스 체력 — 화면 위쪽 한 줄 */
-    var bw = 300, bx = (FW-bw)/2, by = 18;
+    var bw = 300, bx = (FW-bw)/2, by = 18-EXT;
     rr(ctx,bx-3,by-3,bw+6,22,11); fs(ctx,"rgba(28,20,34,.72)",OUT,2.6);
     ctx.save(); rr(ctx,bx,by,bw,16,8); ctx.clip();
     ctx.fillStyle="#3A2E28"; ctx.fillRect(bx,by,bw,16);
@@ -2145,6 +2154,7 @@ function makeBattle(char){
 
   g.drawField = function(ctx){
     var i;
+    ctx.translate(0, EXT);
     paintBg(ctx);
 
     /* 사거리 — 땅에 그은 가는 선. 발사형은 화면 끝까지라 선을 안 그린다. */
@@ -2237,11 +2247,11 @@ function makeBattle(char){
 
     /* 강화 선택 — 커서가 돌고, 클릭하면 그 카드로 결정된다 */
     if (g.choosing){
-      ctx.fillStyle="rgba(28,20,34,.86)"; ctx.fillRect(0,0,FW,FH);
-      ctext(ctx, "Lv." + g.lv + " 강화 선택", FW/2, 86, 28, "#FFD45E", OUT);
-      ctext(ctx, "터치하면 반짝이는 카드로 정해집니다", FW/2, 118, 15, "#FFFFFF", null);
+      ctx.fillStyle="rgba(28,20,34,.86)"; ctx.fillRect(0,-EXT,FW,VH);
+      ctext(ctx, "Lv." + g.lv + " 강화 선택", FW/2, 86-EXT/2, 28, "#FFD45E", OUT);
+      ctext(ctx, "터치하면 반짝이는 카드로 정해집니다", FW/2, 118-EXT/2, 15, "#FFFFFF", null);
       for (i=0;i<g.cards.length;i++){
-        var u = g.cards[i], cy = 150 + i*96, on = (i === g.cursor);
+        var u = g.cards[i], cy = 150-EXT/2 + i*96, on = (i === g.cursor);
         ctx.save();
         if (on){ ctx.translate(FW/2, cy+38); ctx.scale(1.04,1.04); ctx.translate(-FW/2, -(cy+38)); }
         rr(ctx, 44, cy, FW-88, 78, 16);
@@ -2263,7 +2273,7 @@ function makeBattle(char){
 function stNames(st){ return st.map(function(s,i){ return (i+1)+"단계 " + s.nm + " — " + s.tg; }); }
 
 global.Games = {
-  FW:FW, FH:FH,
+  FW:FW, FH:VH,
   list:[
     { key:MJ.key, name:MJ.name, color:MJ.color, desc:MJ.desc, hint:MJ.hint, make:makeBattle,  diff:1, reward:"+420",
       guide:{ click:"터치 = 걷는 방향 바꾸기", goal:"공격은 자동으로 나갑니다. 방향만 정하면 됩니다. 무기는 새 게임을 시작할 때마다 무작위로 정해지고, 그 판 내내 그대로입니다.",
