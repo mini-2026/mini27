@@ -10,7 +10,7 @@
 var FW = 480, FH = 480;
 /* 세로로 긴 판(VOC '화면이 작다'): 보이는 필드는 480×VH. 게임 세계는 그대로 480×480이고,
    옆에서 보는 게임은 세계를 EXT만큼 아래로 내려 위쪽에 하늘을 더 보여 준다. 달려달려는 길이 더 보인다. */
-var VH = 600, EXT = VH - FH;
+var VH = 680, EXT = VH - FH;
 var OUT = "#4a3a2e";
 var GIMG = {};
 (function(){ if (typeof Image === "undefined") return;
@@ -381,7 +381,7 @@ function makeDalyeo(char){
     /* 단계가 바뀌어도 캐릭터 자리·남은 장애물은 그대로 — 순간이동 없음.
        좌표계를 0으로 당기지 않고 거리만 새로 센다. */
     if (i === 0){ g.px=CW/2; g.py=0; g.steer=1; g.fUp=-400; g.lastHole=null; g.obs=[]; g.gems=[]; g.paws=[]; }
-    else { g.lastHole = g.obs.length ? g.lastHole : g.px; g.fUp = Math.min(g.fUp, g.py - 470); }
+    else { g.lastHole = g.obs.length ? g.lastHole : g.px; g.fUp = Math.min(g.fUp, g.py - 520); }
     g.traveled=0;
     g.grace=Math.max(g.grace||0,.7); g.banner=1.3; g.warn=0;
     setStage(g, i, DD.stages);
@@ -635,7 +635,7 @@ function makeDalyeo(char){
     }
     ctx.globalAlpha=1;
 
-    var startY = Math.floor((g.py-460)/42)*42;
+    var startY = Math.floor((g.py-540)/42)*42;
     for (y=startY; y<g.py+420; y+=42){
       var sd=Math.abs(Math.floor(y/42));
       cookie(ctx,0,y,20,sd,wall); cookie(ctx,CW,y,20,sd+2,wall);
@@ -1167,7 +1167,8 @@ function makeEat(char){
         }
         xs.push(ix);
         g.items.push({ x:ix, x0:ix, y:-20-EXT, bad:isBad, def:def, rot:rnd(-1,1), t:rnd(0,6),
-                       v:lerp(s.fall[0], s.fall[1], g.prog)*c.boost });
+                       /* 판이 길어져 떨어지는 길이 늘었다 — 너무 쉬워지지 않게 속도를 조금 올린다(시간은 약 1.15배) */
+                       v:lerp(s.fall[0], s.fall[1], g.prog)*c.boost*(EA.MY+20+EXT)/((EA.MY+20)*1.15) });
       }
     }
 

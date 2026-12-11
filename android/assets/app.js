@@ -4,8 +4,8 @@
 (function(){
 "use strict";
 
-var LW = 480, LH = 760;
-var FY = 104, FH = 600;   /* 세로로 긴 판 — games.js의 VH와 같게 */
+var LW = 480, LH = 840;
+var FY = 104, FH = 680;   /* 세로로 긴 판 — games.js의 VH와 같게 */
 var OUT = "#4a3a2e";
 var U = Games.util;
 
