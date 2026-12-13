@@ -7,7 +7,7 @@
   var VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || "0.0.00";
   var INFO = window.APP_INFO || {};
   var NOTES = Array.isArray(INFO.notes) ? INFO.notes : [];
-  var latest = null, checking = false, failed = false, btn = null, st = null, lay = null, gob = null, vp = null;
+  var latest = null, checking = false, failed = false, btn = null, st = null, lay = null, gob = null, vp = null, cbb = null, urow = null;
 
   function n(v){ return String(v).replace(/^v/, "").split(".").map(function(x){ return parseInt(x, 10) || 0; }); }
   function newer(a, b){ var x = n(a), y = n(b), i; for (i = 0; i < Math.max(x.length, y.length); i++){ if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) > (y[i]||0); } return false; }
@@ -30,7 +30,8 @@
       btn.setAttribute("aria-label", hasNew() ? "새 버전(v" + latest + ")이 나왔어요" : "버전 정보 v" + VERSION);
     }
     if (st) st.textContent = status();
-    if (gob){ gob.textContent = hasNew() ? "업데이트" : "새 버전 확인"; gob.classList.toggle("main", hasNew()); }
+    if (gob && urow){ if (hasNew()) { if (!gob.isConnected) urow.insertBefore(gob, urow.firstChild); } else gob.remove(); }
+    if (cbb){ cbb.disabled = checking; cbb.classList.toggle("spin", checking); }
     if (vp) vp.classList.toggle("up", hasNew());
   }
   function check(){
@@ -47,7 +48,7 @@
     try{ if (window.Bridge && Bridge.isApp && Bridge.isApp()){ Bridge.updateInBrowser(); return; } }catch(e){}
     location.reload();
   }
-  function close(){ if (lay){ lay.remove(); lay = null; st = null; gob = null; vp = null; } }
+  function close(){ if (lay){ lay.remove(); lay = null; st = null; gob = null; vp = null; cbb = null; urow = null; } }
   function open(){
     close();
     // 정보 창 — 모든 앱 같은 카드 묶음(12/13): 상태 → 업데이트 내용 → 개인정보
@@ -58,8 +59,13 @@
     var hd = mk("h3", "ai-h"); hd.appendChild(document.createTextNode("미니27 ")); vp = mk("span", "ai-v", "v" + VERSION); hd.appendChild(vp);
     box.appendChild(mk("div", "ai-grab")); box.appendChild(x); box.appendChild(hd);
     var c1 = mk("div", "ai-card"); st = mk("p", "ai-st"); c1.appendChild(st);
-    var row = mk("div", "ai-row ai-upd"); var go = mk("button", "btn", "새 버전 확인"); go.type = "button"; row.appendChild(go); gob = go; c1.appendChild(row); box.appendChild(c1);
-    go.onclick = function(){ if (hasNew()) getNew(); else check(); };
+    var row = mk("div", "ai-row ai-upd"); urow = row;
+    var go = mk("button", "btn main", "업데이트"); go.type = "button"; gob = go; go.onclick = getNew;
+    /* '새 버전 확인'은 동그란 아이콘 버튼(모든 앱 같게, 12/13 시안 3번) */
+    var cb = mk("button", "btn ai-chk"); cb.type = "button"; cb.setAttribute("aria-label", "새 버전 확인"); cb.title = "새 버전 확인"; cb.onclick = function(){ check(); };
+    var NS = "http://www.w3.org/2000/svg", sv = document.createElementNS(NS, "svg"); sv.setAttribute("viewBox", "0 0 24 24"); sv.setAttribute("aria-hidden", "true");
+    ["M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4", "M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"].forEach(function(d){ var pa = document.createElementNS(NS, "path"); pa.setAttribute("d", d); sv.appendChild(pa); });
+    cb.appendChild(sv); cbb = cb; row.appendChild(cb); c1.appendChild(row); box.appendChild(c1);
     var c3 = mk("div", "ai-card"); c3.appendChild(mk("p", "ai-t", "업데이트 내용"));
     NOTES.forEach(function(r){
       var s = mk("div", "note");
