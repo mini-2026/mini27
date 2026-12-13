@@ -917,3 +917,13 @@ body[data-screen="game"] .cabinet{
 .ai-sheet .ai-d{margin-left:8px;font-weight:400;font-size:13px;color:var(--ai-ink2)}
 .ai-sheet .note ul{list-style:disc}
 .ai-sheet .ai-upd .btn,.ai-sheet #updRow .btn{flex:0 0 auto!important;min-height:40px!important;padding:8px 18px!important}
+/* '새 버전 확인' 동그란 아이콘 버튼 + 누르는 곳 48px (모든 앱 같게, 12/13) */
+.ai-sheet .ai-card .btn{position:relative}
+.ai-sheet .ai-card .btn::after{content:"";position:absolute;inset:-4px 0}
+.ai-sheet .ai-card .btn.ai-chk,.ai-sheet #updRow .btn.ai-chk{flex:0 0 40px!important;width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;border-radius:50%!important;color:var(--ai-ink)!important}
+.ai-sheet .ai-card .btn.ai-chk::after{inset:-4px;border-radius:50%}
+.ai-sheet .ai-chk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ai-sheet .ai-chk.spin svg{animation:ai-spin .9s linear infinite}
+.ai-sheet .ai-upd button.btn,.ai-sheet #updRow button.btn{min-height:40px!important;height:auto!important}
+@keyframes ai-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ai-sheet .ai-chk.spin svg{animation:none}}
