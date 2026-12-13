@@ -7,7 +7,7 @@
   var VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || "0.0.00";
   var INFO = window.APP_INFO || {};
   var NOTES = Array.isArray(INFO.notes) ? INFO.notes : [];
-  var latest = null, checking = false, failed = false, btn = null, st = null, lay = null, gob = null;
+  var latest = null, checking = false, failed = false, btn = null, st = null, lay = null, gob = null, vp = null;
 
   function n(v){ return String(v).replace(/^v/, "").split(".").map(function(x){ return parseInt(x, 10) || 0; }); }
   function newer(a, b){ var x = n(a), y = n(b), i; for (i = 0; i < Math.max(x.length, y.length); i++){ if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) > (y[i]||0); } return false; }
@@ -30,7 +30,8 @@
       btn.setAttribute("aria-label", hasNew() ? "새 버전(v" + latest + ")이 나왔어요" : "버전 정보 v" + VERSION);
     }
     if (st) st.textContent = status();
-    if (gob) gob.textContent = hasNew() ? "새 버전 받기" : "새 버전 확인";
+    if (gob){ gob.textContent = hasNew() ? "업데이트" : "새 버전 확인"; gob.classList.toggle("main", hasNew()); }
+    if (vp) vp.classList.toggle("up", hasNew());
   }
   function check(){
     if (!online() || checking) { paint(); return; }
@@ -46,29 +47,31 @@
     try{ if (window.Bridge && Bridge.isApp && Bridge.isApp()){ Bridge.updateInBrowser(); return; } }catch(e){}
     location.reload();
   }
-  function close(){ if (lay){ lay.remove(); lay = null; st = null; gob = null; } }
+  function close(){ if (lay){ lay.remove(); lay = null; st = null; gob = null; vp = null; } }
   function open(){
     close();
+    // 정보 창 — 모든 앱 같은 카드 묶음(12/13): 상태 → 업데이트 내용 → 개인정보
     lay = mk("div", "aiLay");
     lay.addEventListener("click", function(e){ if (e.target === lay) close(); });
-    var box = mk("div", "aiBox"); box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "앱 정보");
+    var box = mk("div", "aiBox ai-sheet"); box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "앱 정보");
     var x = mk("button", "aiX", "✕"); x.type = "button"; x.setAttribute("aria-label", "닫기"); x.onclick = close;
-    box.appendChild(x);
-    box.appendChild(mk("p", "aiName", "미니27"));
-    box.appendChild(mk("p", "aiVer", "버전 " + VERSION));
-    st = mk("p", "aiSt"); box.appendChild(st);
-    var go = mk("button", "aiBtn", "새 버전 확인"); go.type = "button"; box.appendChild(go); gob = go;
+    var hd = mk("h3", "ai-h"); hd.appendChild(document.createTextNode("미니27 ")); vp = mk("span", "ai-v", "v" + VERSION); hd.appendChild(vp);
+    box.appendChild(mk("div", "ai-grab")); box.appendChild(x); box.appendChild(hd);
+    var c1 = mk("div", "ai-card"); st = mk("p", "ai-st"); c1.appendChild(st);
+    var row = mk("div", "ai-row ai-upd"); var go = mk("button", "btn", "새 버전 확인"); go.type = "button"; row.appendChild(go); gob = go; c1.appendChild(row); box.appendChild(c1);
     go.onclick = function(){ if (hasNew()) getNew(); else check(); };
-    box.appendChild(mk("p", "aiH", "업데이트 내용"));
+    var c3 = mk("div", "ai-card"); c3.appendChild(mk("p", "ai-t", "업데이트 내용"));
     NOTES.forEach(function(r){
-      var s = mk("div", "aiNote");
-      s.appendChild(mk("b", null, "v" + r[0] + " · " + r[1]));
+      var s = mk("div", "note");
+      var hb = mk("b", null, "v" + r[0]); hb.appendChild(mk("span", "ai-d", r[1])); s.appendChild(hb);
       var ul = mk("ul"); r[2].forEach(function(t){ ul.appendChild(mk("li", null, t)); });
-      s.appendChild(ul); box.appendChild(s);
+      s.appendChild(ul); c3.appendChild(s);
     });
-    var pv = mk("button", "aiLink", "개인정보처리방침"); pv.type = "button";
+    box.appendChild(c3);
+    var c4 = mk("div", "ai-card"); c4.appendChild(mk("p", "ai-t", "개인정보"));
+    var pv = mk("button", "btn", "개인정보처리방침 보기"); pv.type = "button";
     pv.onclick = function(){ close(); if (typeof window.showDoc === "function") window.showDoc("privacy"); };
-    box.appendChild(pv);
+    var pr = mk("div", "ai-row"); pr.appendChild(pv); c4.appendChild(pr); box.appendChild(c4);
     lay.appendChild(box); document.body.appendChild(lay);
     paint(); x.focus();
   }
