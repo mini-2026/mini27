@@ -1,7 +1,7 @@
 /* 미니27 서비스 워커 — 오프라인 플레이용 (DEV-B)
    웹페이지 / APK 경로 전용. */
 /* 버전을 올리면 옛 캐시가 지워진다. 배포할 때마다 반드시 올릴 것. */
-var CACHE = "mgh-0.1.10";   /* 화면 버전(설정 > 버전)과 같게 */
+var CACHE = "mgh-0.1.11";   /* 화면 버전(설정 > 버전)과 같게 */
 var FILES = [
   "./index.html",
   "./app.css",
@@ -9,6 +9,7 @@ var FILES = [
   "./games.js",
   "./app.js",
   "./app-info.js",
+  "./config.js",
   "./icon-192.png", "./icon-512.png",
   "./manifest.webmanifest",
   "./img/ui_coin.png", "./img/ui_gem.png", "./img/ui_gear.png", "./img/ui_home.png", "./img/ui_paw.png", "./img/ui_play.png", "./img/ui_book.png", "./img/ui_pause.png",
@@ -53,7 +54,7 @@ self.addEventListener("fetch", function(e){
         return res;
       }).catch(function(){
         return caches.match(e.request).then(function(hit){
-          return hit || caches.match("./index.html");
+          return hit || (e.request.mode === "navigate" ? caches.match("./index.html") : Response.error());
         });
       })
     );

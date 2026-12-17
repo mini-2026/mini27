@@ -52,7 +52,7 @@ var BY_ID = {};
 CHARS.forEach(function(c){
   c.rar = RARITY[c.r];
   c.mult = c.rar.mult;
-  c.ctl = ({ rat:1.08, ox:0.94, tiger:1.04, rabbit:1.14, dragon:1.10, snake:1.12,
+  c.ctl = ({ rat:1.08, ox:0.94, tiger:1.04, rabbit:1.14, dragon:1.16, snake:1.12,
              horse:1.02, sheep:0.96, monkey:1.10, chicken:1.00, dog:1.12, pig:0.98 })[c.id];
   BY_ID[c.id] = c;
 });
