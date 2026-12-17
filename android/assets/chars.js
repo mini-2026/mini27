@@ -52,7 +52,7 @@ var BY_ID = {};
 CHARS.forEach(function(c){
   c.rar = RARITY[c.r];
   c.mult = c.rar.mult;
-  c.ctl = ({ rat:1.08, ox:0.94, tiger:1.04, rabbit:1.14, dragon:1.10, snake:1.12,
+  c.ctl = ({ rat:1.08, ox:0.94, tiger:1.04, rabbit:1.14, dragon:1.16, snake:1.12,
              horse:1.02, sheep:0.96, monkey:1.10, chicken:1.00, dog:1.12, pig:0.98 })[c.id];
   BY_ID[c.id] = c;
 });
@@ -2279,7 +2279,7 @@ function drawSpr(ctx, im, face){
   var k = 52/192, W = im.naturalWidth*k, H = im.naturalHeight*k;
   ctx.save();
   if (face < 0) ctx.scale(-1, 1);
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
   ctx.drawImage(im, -W/2, 22-H, W, H);
   ctx.restore();
 }
@@ -2289,7 +2289,7 @@ function drawChar(ctx, c, cos, o){
   var t = (o.time != null) ? o.time : (typeof performance !== "undefined" ? performance.now() : 0);
   ctx.save();
   if (o.scale && o.scale !== 1) ctx.scale(o.scale, o.scale);
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
 
   if (o.shadow !== false){
     ctx.fillStyle = "rgba(58,46,40,.18)";

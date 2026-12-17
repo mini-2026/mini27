@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="0.1.10">
+<meta name="app-version" content="0.2.00">
 <title>미니27</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
@@ -24,7 +24,7 @@
 </style>
 </head>
 <body><meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="app.css?v=0.1.10">
+<link rel="stylesheet" href="app.css?v=0.2.00">
 
 <div id="app">
 
@@ -101,7 +101,7 @@
     </div>
     <div class="menuRow">
       <button class="big" id="btnShare">기록 문구 복사</button>
-      <button class="big" data-go="rank">랭킹 보기</button>
+      <button class="big" data-go="rank">내 기록 보기</button>
     </div>
   </section>
 
@@ -168,12 +168,12 @@
     <h2 class="title">미션</h2>
     <div class="tabs" id="misTabs"></div>
     <div class="missionList" id="missionList"></div>
-    <p class="note" id="misNote">일일 미션은 매일 새로 바뀝니다.</p>
+    <p class="note" id="misNote">일일 미션은 매일 새로 바뀌어요.</p>
   </section>
 
   <!-- ─── 랭킹 ─────────────────────────────────────── -->
   <section class="screen" data-screen="rank" hidden>
-    <h2 class="title">친구 랭킹</h2>
+    <h2 class="title">내 기록</h2>
     <div class="tabs" id="rankTabs"></div>
     <div class="myRank" id="myRank" hidden></div>
     <div class="rankList" id="rankList"><p class="note">불러오는 중…</p></div>
@@ -191,18 +191,13 @@
   <section class="screen" data-screen="settings" hidden>
     <h2 class="title">설정</h2>
 
-    <div class="setList loginBox" id="loginRow" hidden>
-      <div class="setRow"><span id="loginWho">로그인하면 기록이 계정에 저장됩니다</span></div>
-      <button class="big google" id="btnLogin"><svg class="gmark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.2-.4-4.7H24v8.9h11.8c-.5 2.8-2 5.1-4.4 6.7v5.6h7.1c4.2-3.8 6.6-9.5 6.6-16.5z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.5-5.4l-7.1-5.6c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.3v5.7C7.8 40.8 15.3 46 24 46z"/><path fill="#FBBC05" d="M11.7 28c-.4-1.3-.7-2.6-.7-4s.3-2.7.7-4v-5.7H4.3C2.8 17.3 2 20.6 2 24s.8 6.7 2.3 9.7l7.4-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C35 4.2 30 2 24 2 15.3 2 7.8 7.2 4.3 14.3l7.4 5.7c1.7-5.2 6.6-9.2 12.3-9.2z"/></svg><span id="loginLabel">구글로 로그인</span></button>
-    </div>
-
     <div class="setList">
       <label class="setRow"><span class="sl"><img src="img/s_bgm.png" alt="" aria-hidden="true">배경음악</span>
         <input type="range" id="setBgm" min="0" max="100" step="5"></label>
       <label class="setRow"><span class="sl"><img src="img/s_vib.png" alt="" aria-hidden="true">진동 (모바일)</span>
         <input type="checkbox" id="setVib"></label>
       <div class="setRow"><span class="sl"><img src="img/s_store.png" alt="" aria-hidden="true">저장 위치</span><b id="setStore">이 기기</b></div>
-      <div class="setRow"><span>버전</span><b id="setVer">0.1.05</b></div>
+      <div class="setRow"><span>버전</span><b id="setVer"></b></div>
       <label class="setRow admin" id="adminRow" hidden><span>관리자 모드</span>
         <input type="checkbox" id="setAdmin"></label>
     </div>
@@ -228,7 +223,7 @@
     </div>
 
     <button class="big danger" id="btnReset">데이터 초기화</button>
-    <p class="note">초기화하면 캐릭터·코인·기록이 모두 사라집니다.</p>
+    <p class="note">초기화하면 캐릭터·코인·기록이 모두 사라져요.</p>
     <div class="legalRow">
       <a href="#" id="lnkPrivacy">개인정보처리방침</a><span>·</span><a href="#" id="lnkTerms">이용약관</a>
     </div>
@@ -239,7 +234,7 @@
     <button data-go="chars"><img class="nvi" src="img/ui_paw.png" alt="" aria-hidden="true"><span>캐릭터</span></button>
     <button data-go="shop"><img class="nvi" src="img/ui_shop.png" alt="" aria-hidden="true"><span>상점</span></button>
     <button data-go="lobby" class="home"><img class="nvi" src="img/ui_home.png" alt="" aria-hidden="true"><span>홈</span></button>
-    <button data-go="rank"><img class="nvi" src="img/ui_rank.png" alt="" aria-hidden="true"><span>랭킹</span></button>
+    <button data-go="rank"><img class="nvi" src="img/ui_rank.png" alt="" aria-hidden="true"><span>기록</span></button>
     <button data-go="missions"><img class="nvi" src="img/ui_mission.png" alt="" aria-hidden="true"><span>미션</span></button>
   </nav>
 
@@ -256,11 +251,11 @@
   </div>
 </div>
 
-<script src="chars.js?v=0.1.10"></script>
-<script src="games.js?v=0.1.10"></script>
-<script src="app.js?v=0.1.10"></script>
-<script src="config.js?v=0.1.10"></script>
-<script src="app-info.js?v=0.1.10"></script>
+<script src="chars.js?v=0.2.00"></script>
+<script src="games.js?v=0.2.00"></script>
+<script src="app.js?v=0.2.00"></script>
+<script src="config.js?v=0.2.00"></script>
+<script src="app-info.js?v=0.2.00"></script>
 
 
 

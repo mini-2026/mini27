@@ -402,7 +402,8 @@ canvas{display:block}
 }
 .setRow b{font-weight:600;color:var(--muted);font-size:12.5px}
 .setRow input[type=range]{width:140px;accent-color:var(--lav)}
-.setRow input[type=checkbox]{width:22px;height:22px;accent-color:var(--mint)}
+.setRow input[type=checkbox]{width:22px;height:22px;accent-color:var(--mint);position:relative}
+.setRow label,.setRow:has(input[type=checkbox]){min-height:48px}
 .big.danger{background:#ffd9d4}
 
 .mission .mbadge{width:34px;height:34px;flex:none;border-radius:11px;border:3px solid var(--outline);
@@ -585,8 +586,10 @@ body{
 .toast{
   background:rgba(32,27,38,.94); color:#F6F3FA; border-radius:14px; font-weight:500;
   box-shadow:var(--e3); line-height:1.7; padding:12px 18px; max-width:min(420px,88vw);
-  text-align:left; backdrop-filter:blur(6px);
+  text-align:left; backdrop-filter:blur(6px); word-break:keep-all;
 }
+body[data-screen="result"] .toast{top:calc(80px + env(safe-area-inset-top,0px));bottom:auto}
+.screen[data-screen="result"]{padding-bottom:90px}
 .myRank{background:linear-gradient(180deg,#FFF8E4,#FBEFD2); border-radius:14px; color:#8A6A12}
 
 /* ── 구글 로그인 (v10.1) ──────────────────────────────── */
@@ -774,8 +777,10 @@ img.mni{ object-fit:contain }
 .dexCell .rb,.dexRar,.dexUse,.rw2 span{font-size:12px}
 .dexLv{font-size:12px}
 /* 360 폭: ← 버튼이 생기면 이름표가 잘린다 → 이름은 숨기고 아바타+Lv만 */
-@media (max-width:380px){
+@media (max-width:430px){
   .pill.me .meTxt i{display:none}
+  .pill.me .meTxt{min-width:52px}
+  .pill.me .meTxt b{white-space:nowrap}
   .pill.cur{padding:0 8px}
 }
 
@@ -891,6 +896,7 @@ body[data-screen="game"] .cabinet{
 #ver{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;height:26px!important;min-height:26px!important;width:auto!important;min-width:0!important;padding:0 10px!important;border:0!important;border-radius:999px!important;background:#FFFFFF!important;color:#6B6F76!important;box-shadow:inset 0 0 0 1.5px #D9DCE1!important;font:700 12px/1 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif!important;letter-spacing:0!important;text-decoration:none!important;text-shadow:none!important;opacity:1!important}
 #ver.new{background:#FFE58A!important;color:#7A4F00!important;box-shadow:inset 0 0 0 1.5px #F5B400!important}
 #ver::after{content:"";position:absolute;inset:-11px -8px}
+body:has(#nav[hidden]) #ver,body[data-screen="game"] #ver,body[data-screen="result"] #ver{display:none!important}
 /* 정보 창 — 모든 앱·게임 같은 카드 묶음(12/13). 아래 앱 CSS를 덮어써요 */
 .ai-sheet{--ai-bg:#F4F5F7;--ai-card:#FFFFFF;--ai-ink:#1C2128;--ai-ink2:#5B6472;--ai-line:#E4E7EB;--ai-btn:#EEF0F3}
 .ai-sheet{background:var(--ai-bg)!important;color:var(--ai-ink)!important;border:0!important;border-radius:24px 24px 0 0!important;box-shadow:0 -8px 30px rgba(0,0,0,.18)!important;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif!important;font-size:15px!important;line-height:1.55!important;word-break:keep-all}

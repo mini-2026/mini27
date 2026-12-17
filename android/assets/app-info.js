@@ -51,6 +51,7 @@
   function close(){ if (lay){ lay.remove(); lay = null; st = null; gob = null; vp = null; cbb = null; urow = null; } }
   function open(){
     close();
+    if (typeof window.onInfoOpen === "function") window.onInfoOpen();
     // 정보 창 — 모든 앱 같은 카드 묶음(12/13): 상태 → 업데이트 내용 → 개인정보
     lay = mk("div", "aiLay");
     lay.addEventListener("click", function(e){ if (e.target === lay) close(); });

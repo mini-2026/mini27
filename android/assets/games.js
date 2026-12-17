@@ -20,11 +20,11 @@ var GIMG = {};
 /* 그림 그리기 — dBox: (x,y) 가운데, 긴 변을 s에 맞춤 / dFoot: 발이 (x,y), 높이 h */
 function dBox(ctx, im, x, y, s){
   var k = s / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth*k, h = im.naturalHeight*k;
-  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, x-w/2, y-h/2, w, h); ctx.restore();
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, x-w/2, y-h/2, w, h); ctx.restore();
 }
 function dFoot(ctx, im, x, y, h, flip){
   var w = im.naturalWidth * h / im.naturalHeight;
-  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
   ctx.drawImage(im, -w/2, -h, w, h); ctx.restore();
 }
 function gimg(k){ var i = GIMG[k]; return i && i.complete && i.naturalWidth ? i : null; }
@@ -248,8 +248,8 @@ var Scene = (function(){
    목숨 셋이 다 빠질 때까지 점점 빨라지고, 목표는 최고 점수 하나다.
    "무한 1 · 무한 2 · 무한 3"은 단계가 계속 있는 것처럼 보여서 걷어냈다. */
 function stLabel(i, st){ return i < st.length ? ((i+1) + "단계 · " + st[i].nm) : "무한 모드"; }
-function stSub(i, st){   return i < st.length ? st[i].nm : "더 빨라집니다"; }
-function stTag(i, st){   return i < st.length ? st[i].tg : "죽을 때까지 — 최고 점수에 도전!"; }
+function stSub(i, st){   return i < st.length ? st[i].nm : "더 빨라져요"; }
+function stTag(i, st){   return i < st.length ? st[i].tg : "끝까지 — 최고 점수에 도전!"; }
 function setStage(g, i, st){
   g.stageName = stLabel(i, st); g.stageTag = stTag(i, st); g.bannerSub = stSub(i, st);
   g.endless = i >= st.length;
@@ -325,8 +325,8 @@ Base.prototype.drawPops = function(ctx){
    ════════════════════════════════════════════════════════ */
 var DD = {
   key:"dalyeo", name:"달려달려", color:"#ff9fc4",
-  desc:"터치로 좌우만. 단계마다 화면이 90도씩 돌아갑니다",
-  hint:"터치 = 좌 ↔ 우",
+  desc:"터치로 좌우만. 단계마다 화면이 90도씩 돌아가요",
+  hint:"터치하면 방향이 바뀌어요",
   R:14, CW:360, BACK:150,
   /* v15 배경 재설계 — "게임은 재미있는데 배경이나 주변이 너무 촌스럽다"
      무엇이 촌스러웠는지 하나씩 적어 두고 하나씩 고쳤다:
@@ -337,22 +337,22 @@ var DD = {
        (5) 길가 소품이 화면 밖 가장자리에 있어 안 보였다 → 트랙 가까이, 크게
      bg: sky는 [위, 아래] 두 색. ink는 그 테마의 어두운 색(소품 테두리). */
   stages:[
-    { nm:"정방향", tg:"터치 = 좌 ↔ 우",       deg:0,   dist:9000,  sp:[230,262], st:215, gt:[1.45,1.20], hole:[168,132],
+    { nm:"정방향", tg:"터치하면 방향이 바뀌어요",       deg:0,   dist:9000,  sp:[230,262], st:215, gt:[1.60,1.30], hole:[190,150],
       bg:{ a:"#9FD75E", b:"#7CBE45", sky:["#CFEFF7","#EAF8D4"], ink:"#4C7A2E", nm:"초원",
            wall:["#FFE2A8","#FFC9A0","#FFF1D2"] } },
-    { nm:"90도",   tg:"화면이 90도 돌았다",    deg:90,  dist:10500, sp:[250,282], st:228, gt:[1.35,1.12], hole:[164,128],
+    { nm:"90도",   tg:"화면이 90도 돌았어요",    deg:90,  dist:10500, sp:[250,282], st:228, gt:[1.35,1.12], hole:[164,128],
       bg:{ a:"#F2D894", b:"#E0BE69", sky:["#FFE3A6","#FFF6DC"], ink:"#A87B36", nm:"사막",
            /* 모래 트랙 위에 연한 모래색 벽을 올렸더니 벽인지 바닥인지 구분이 안 됐다.
               벽은 트랙보다 반드시 진해야 한다. */
            wall:["#F09A52","#FFC078","#D97B36"] } },
-    { nm:"180도",  tg:"위아래가 뒤집혔다",     deg:180, dist:12000, sp:[268,300], st:240, gt:[1.26,1.05], hole:[162,126],
+    { nm:"180도",  tg:"위아래가 뒤집혔어요",     deg:180, dist:12000, sp:[268,300], st:240, gt:[1.26,1.05], hole:[162,126],
       bg:{ a:"#EAF3FC", b:"#CFE2F2", sky:["#A8D8F7","#E8F5FF"], ink:"#6D90AE", nm:"눈밭",
            /* 흰 트랙 위의 흰 벽 — 아홉 번째로 저지른 같은 실수다. 벽은 파랗게. */
            wall:["#7FC4EC","#A8DCF7","#5FA8D8"] } },
     { nm:"270도",  tg:"반대쪽으로 90도",       deg:270, dist:13500, sp:[288,320], st:252, gt:[1.18,0.98], hole:[160,124],
       bg:{ a:"#6FB36A", b:"#4F8F55", sky:["#2E5A6E","#5E9A86"], ink:"#2C5234", nm:"밤숲",
            wall:["#FFE0B0","#F3B37A","#FFD08A"] } },
-    { nm:"랜덤",   tg:"화면이 계속 돌아간다",  deg:0,   dist:15000, sp:[300,336], st:264, gt:[1.10,0.92], hole:[166,130], rand:[3.5,5],
+    { nm:"랜덤",   tg:"화면이 계속 돌아가요",  deg:0,   dist:15000, sp:[300,336], st:264, gt:[1.10,0.92], hole:[166,130], rand:[3.5,5],
       bg:{ a:"#6E62B8", b:"#52479A", sky:["#2A2150","#5B4A96"], ink:"#2E2558", nm:"우주",
            wall:["#FFD7F0","#C9B6FF","#A8E8FF"] } }
   ]
@@ -372,7 +372,7 @@ function makeDalyeo(char){
     var s = DD.stages[i];
     var over = Math.max(0, g.stageIdx - (DD.stages.length-1));
     /* 무한 11번째까지 1.6배, 그 뒤로도 단계마다 1%씩 아주 천천히 (최대 2.2배) — 끝없는 판 방지 */
-    var boost = Math.min(2.2, Math.min(1.6, 1 + 0.055*over) + Math.max(0, over-11)*0.01);
+    var boost = Math.min(2.2, Math.min(1.6, 1 + 0.10*over) + Math.max(0, over-11)*0.01);
     return { s:s, boost:boost, rand: s.rand || (over>0 ? [3.2,4.6] : null) };
   }
   function enter(i){
@@ -475,7 +475,7 @@ function makeDalyeo(char){
       if (Math.hypot(gm.x-g.px, gm.y-g.py) < R+13){
         g.combo++; if (g.combo>g.bestCombo) g.bestCombo=g.combo;
         g.stars++;
-        var gain = 60 + (g.combo-1)*20;
+        var gain = 60 + (Math.min(g.combo,30)-1)*20;
         g.addScore(gain);
         g.burst(gm.x,gm.y,"#ffd45e",9);
         g.pop(gm.x,gm.y,"+"+Math.round(gain*g.mult),"#ffd45e");
@@ -496,7 +496,7 @@ function makeDalyeo(char){
   function cookie(ctx,x,y,r,seed,pal){
     var ci = gimg("cookie");
     if (ci){
-      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(ci, x-r*1.1, y-r*1.1, r*2.2, r*2.2);
+      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(ci, x-r*1.1, y-r*1.1, r*2.2, r*2.2);
       if (pal){                                  /* 단계 색을 한 겹 — 트랙과 벽이 섞이지 않게 */
         ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = .55;
         circ(ctx, x, y, r*.98); ctx.fillStyle = pal[seed % pal.length]; ctx.fill();
@@ -651,7 +651,7 @@ function makeDalyeo(char){
     for (i=0;i<g.gems.length;i++){
       var gm=g.gems[i], pulse=1+Math.sin(g.anim*5+gm.y)*.09;   /* 일시정지면 멈춘다 */
       var gi = gimg("gem");
-      if (gi){ var gw = 28*pulse; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(gi, gm.x-gw/2, gm.y-gw*0.45, gw, gw*0.89); ctx.restore(); }
+      if (gi){ var gw = 28*pulse; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(gi, gm.x-gw/2, gm.y-gw*0.45, gw, gw*0.89); ctx.restore(); }
       else { starPath(ctx,gm.x,gm.y,12*pulse); fs(ctx,"#ffd45e",OUT,2.5); }
     }
     g.drawFx(ctx);
@@ -660,7 +660,7 @@ function makeDalyeo(char){
     if (!g.over){
       ctx.save(); ctx.translate(g.px,g.py); ctx.rotate(-g.ang);
       if (g.inv > 0 || g.grace > 0) ctx.globalAlpha = .5;
-      Chars.drawChar(ctx, g.char, g.cos, { scale:.92, bob:g.bob, tilt:g.steer, pose:g.inv>0?"hit":"walk" });
+      Chars.drawChar(ctx, g.char, g.cos, { scale:1.38, bob:g.bob, tilt:g.steer, pose:g.inv>0?"hit":"walk" });
       ctx.restore();
     }
     for (i=0;i<g.pops.length;i++){
@@ -696,9 +696,9 @@ var NN = {
   VMAX:425,
   stages:[
     { nm:"첫걸음",   tg:"터치하면 점프",           dist:4600, sp:[258,288], gt:[1.72,1.52], kinds:["run"], bg:"meadow" },
-    { nm:"깡총깡총", tg:"점프하는 친구가 섞인다", dist:5300, sp:[288,318], gt:[1.50,1.34], kinds:["run","hop"], bg:"sky" },
-    { nm:"조심조심", tg:"가시는 밟을 수 없다",    dist:6000, sp:[318,348], gt:[1.33,1.18], kinds:["run","hop","spike"], bg:"dusk" },
-    { nm:"두더지",   tg:"땅에서 불쑥 튀어나온다", dist:6700, sp:[342,372], gt:[1.18,1.05], kinds:["run","hop","mole"], bg:"desert" },
+    { nm:"깡총깡총", tg:"점프하는 친구가 섞여요", dist:5300, sp:[288,318], gt:[1.50,1.34], kinds:["run","run","hop"], bg:"sky" },
+    { nm:"조심조심", tg:"가시는 밟을 수 없어요",    dist:6000, sp:[318,348], gt:[1.33,1.18], kinds:["run","hop","spike"], bg:"dusk" },
+    { nm:"두더지",   tg:"땅에서 불쑥 튀어나와요", dist:6700, sp:[342,372], gt:[1.18,1.05], kinds:["run","hop","mole"], bg:"desert" },
     { nm:"훌쩍훌쩍", tg:"발판을 밟고 울타리 넘기",    dist:7400, sp:[372,408], gt:[1.08,0.95], kinds:["run","hop","spike","wall","mole"], bg:"night" }
   ],
   /* 두더지 — 흙더미는 처음부터 보이고(어디), 가까이 가면 부르르 떨다가
@@ -811,7 +811,7 @@ function makeNeomeo(char){
       var f=g.foes[i];
       if (f.dead>0){ f.dead-=dt; f.y+=250*dt; if (f.dead<=0) g.foes.splice(i,1); continue; }
       f.x += f.vx*dt;
-      if (f.k==="hop"){ f.t+=dt; f.vyo = -Math.sin((f.t%1.5)/1.5*Math.PI)*80; }
+      if (f.k==="hop"){ f.t+=dt; f.vyo = -Math.sin((f.t%1.5)/1.5*Math.PI)*60; }
       if (f.k==="mole"){
         var M = NN.MOLE;
         if (f.ph===0 && f.x - g.x < Math.min(speed*M.LEAD, M.DMAX)){ f.ph = 1; f.tt = 0; }
@@ -831,7 +831,7 @@ function makeNeomeo(char){
         f.dead = .35;
         g.combo++; if (g.combo>g.bestCombo) g.bestCombo=g.combo;
         g.stars++;
-        var gain = 90 + (g.combo-1)*30;
+        var gain = 90 + (Math.min(g.combo,30)-1)*30;
         g.addScore(gain);
         g.burst(f.x, fT, NN.KIND[f.k].color, 11);
         g.pop(f.x, fT-14, "+"+Math.round(gain*g.mult), "#ffd45e");
@@ -852,9 +852,9 @@ function makeNeomeo(char){
   var NNS = { run:["o_chick",38], hop:["o_squirrel",36], spike:["o_thorn",40], step:["o_step",30] };
   function drawFoe(ctx,f){
     var ns = NNS[f.k], nim = ns && gimg(ns[0]);
-    if (nim && f.k==="step"){ ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(nim, -40, -43, 80, 45); ctx.restore(); return; }
+    if (nim && f.k==="step"){ ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(nim, -40, -43, 80, 45); ctx.restore(); return; }
     if (nim){ dFoot(ctx, nim, 0, 2, ns[1], f.k==="run"||f.k==="hop"); return; }
-    if (f.k==="wall" && gimg("o_fence")){ var fi = gimg("o_fence"); ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(fi, -21, -f.h, 42, f.h+2); ctx.restore(); return; }
+    if (f.k==="wall" && gimg("o_fence")){ var fi = gimg("o_fence"); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(fi, -21, -f.h, 42, f.h+2); ctx.restore(); return; }
     if (f.k==="mole" && gimg("o_mole") && f.h/NN.MOLE.H > 0.02){
       ctx.save(); ctx.beginPath(); ctx.rect(-30,-80,60,80); ctx.clip();
       dFoot(ctx, gimg("o_mole"), 0, 8 + (1 - f.h/NN.MOLE.H)*44, 44, false); ctx.restore(); return;
@@ -965,7 +965,7 @@ function makeNeomeo(char){
       if (g.inv>0) ctx.globalAlpha = 0.5;   /* 무적 표시 — 깜빡임 대신 반투명 유지 */
       ctx.translate(PX, g.y-18);
       var hop = g.onGround ? Math.abs(Math.sin(g.run*0.035))*0.5 : 1.1;
-      Chars.drawChar(ctx, g.char, g.cos, { scale:.95, bob:hop, tilt:0.6, pose:g.inv>0?"hit":(g.onGround?"walk":"jump") });
+      Chars.drawChar(ctx, g.char, g.cos, { scale:1.42, bob:hop, tilt:0.6, pose:g.inv>0?"hit":(g.onGround?"walk":"jump") });
       ctx.restore();
     }
 
@@ -983,8 +983,8 @@ function makeNeomeo(char){
    ════════════════════════════════════════════════════════ */
 var EA = {
   key:"meogeo", name:"받아받아", color:"#FFB4C8",
-  desc:"좌우로 움직이며 과일을 받습니다. 폭탄은 피하세요",
-  hint:"터치 = 좌 ↔ 우 · 폭탄 피하기",
+  desc:"좌우로 움직여 과일을 받고 폭탄은 피해요",
+  hint:"터치하면 방향이 바뀌어요 · 폭탄 피하기",
   MY:396, PAD:34,
   GOOD:[ {k:"apple", c:"#FF5B5B", v:90,  n:"사과"}, {k:"orange",c:"#FF9F3C", v:100, n:"귤"},
          {k:"grape", c:"#A86BE0", v:120, n:"포도"}, {k:"cherry",c:"#E8445A", v:110, n:"체리"},
@@ -998,17 +998,17 @@ var EA = {
          4단계 : 주문한 과일만 — 고르기(주문 과일이 45% 확률로 나온다)
          5단계 : 주문과 거꾸로가 번갈아 */
     { nm:"또박또박", tg:"과일만 받으세요",       need:12, mv:200, fall:[220,265], rate:[.95,.78], bad:.26, bg:"meadow" },
-    { nm:"흔들흔들", tg:"지그재그로 떨어진다",    need:15, mv:218, fall:[262,305], rate:[.82,.66], bad:.36, twin:true, sway:58, bg:"mint" },
-    { nm:"거꾸로",   tg:"가끔 뒤집힌다! 과일을 피해", need:18, mv:234, fall:[300,350], rate:[.72,.58], bad:.38, twin:true, sway:50,
+    { nm:"흔들흔들", tg:"지그재그로 떨어져요",    need:15, mv:218, fall:[262,305], rate:[.82,.66], bad:.36, twin:true, sway:58, bg:"mint" },
+    { nm:"거꾸로",   tg:"가끔 뒤집혀요! 과일을 피해요", need:18, mv:234, fall:[300,350], rate:[.72,.58], bad:.38, twin:true, sway:50,
       flip:{ every:7.5, dur:3.0 }, bg:"dusk" },
-    { nm:"주문대로", tg:"주문한 과일만! 틀리면 하트가 깎인다", need:15, mv:246, fall:[330,380], rate:[.68,.56], bad:.24,
+    { nm:"주문대로", tg:"주문한 과일만! 틀리면 하트가 깎여요", need:15, mv:246, fall:[330,380], rate:[.68,.56], bad:.24,
       twin:true, sway:40, order:true, orderHurt:true, bg:"gold" },
     /* 5단계는 '주문'과 '거꾸로'를 **번갈아** 돌린다.
        둘을 동시에 켰더니 주문한 과일이 바로 그 순간 독이 되는 구간이 생겨서,
        화면이 시키는 것과 규칙이 시키는 것이 정면으로 어긋났다. 풀 수 없는 순간이었다.
        이제는 주문을 끝내면 바로 거꾸로가 오고, 거꾸로가 끝나면 다음 주문이 온다.
        한 번에 신경 쓸 규칙은 언제나 하나다. */
-    { nm:"정신없이", tg:"주문 → 거꾸로 → 주문… 번갈아 온다", need:24, mv:258, fall:[372,428], rate:[.58,.46], bad:.42,
+    { nm:"정신없이", tg:"주문 → 거꾸로 → 주문… 번갈아 와요", need:24, mv:258, fall:[372,428], rate:[.58,.46], bad:.42,
       twin:true, sway:74, triple:true,
       order:true, orderHurt:true, alt:{ dur:3.2 }, bg:"night" }
   ]
@@ -1074,7 +1074,7 @@ function makeEat(char){
   g.px = FW/2; g.dir = 1; g.items = []; g.spawnT = 0; g.got = 0; g.step2 = 0;
   g.order = null; g.orderN = 0;          /* 주문대로 */
   g.flip = 0; g.flipT = 0; g.warnT = 0; /* 거꾸로 · warnT>0 이면 '곧 거꾸로' 예고 중 */
-  var WARN = 1.0, ORDER_P = 0.45;
+  var WARN = 1.5, ORDER_P = 0.45;
 
   function newOrder(){
     var pool = EA.GOOD.filter(function(d){ return !g.order || d.k !== g.order.k; });
@@ -1208,7 +1208,7 @@ function makeEat(char){
           if (g.combo>g.bestCombo) g.bestCombo = g.combo;
           var onOrder = s.order && !it.bad && g.order && it.def.k === g.order.k;
           var base = it.bad ? 180 : it.def.v;       /* 뒤집힌 동안의 폭탄은 보너스 */
-          var gain = Math.round((base + (g.combo-1)*35) * (onOrder ? 1.5 : 1));
+          var gain = Math.round((base + (Math.min(g.combo,30)-1)*35) * (onOrder ? 1.5 : 1));
           g.addScore(gain);
           g.burst(it.x, it.y, it.bad ? "#FFD45E" : it.def.c, 10);
           g.pop(it.x, it.y-24, "+"+Math.round(gain*g.mult), "#FFD45E");
@@ -1309,7 +1309,7 @@ function makeEat(char){
       ctx.save(); ctx.translate(g.px, EA.MY+34);
       if (g.inv > 0) ctx.globalAlpha = 0.5;
       var hop = Math.abs(Math.sin(g.step2*9))*0.7;
-      Chars.drawChar(ctx, g.char, g.cos, { scale:1.0, bob:hop, tilt:g.dir*0.6, face:g.dir<0?-1:1, pose:g.inv>0?"hit":"walk" });
+      Chars.drawChar(ctx, g.char, g.cos, { scale:1.5, bob:hop, tilt:g.dir*0.6, face:g.dir<0?-1:1, pose:g.inv>0?"hit":"walk" });
       ctx.restore();
     }
     /* 진행 방향 */
@@ -1366,7 +1366,7 @@ function makeEat(char){
    ════════════════════════════════════════════════════════ */
 var MJ = {
   key:"mujjil", name:"무찔무찔", color:"#FF8D7A",
-  desc:"좌우로 걸으며 몬스터를 물리칩니다. 무기는 무작위",
+  desc:"좌우로 걸으며 몬스터를 물리쳐요. 무기는 무작위",
   hint:"터치 = 걷는 방향 바꾸기",
   GY:330, PAD:46, WALK:118,
   PANEL:388,                       /* 이 아래는 무기 정보판 — 세상이 아니라 UI다 */
@@ -1379,43 +1379,43 @@ var MJ = {
      난이도(lv)는 '이 무기로 플레이하기가 얼마나 까다로운가'다 — 세기가 아니다. */
   WEAPONS:[
     { id:"sword", n:"대검", type:"melee", dmg:4, cd:0.86, range:96,  lv:2,
-      col:"#DDE3EC", acc:"#C97C33", d:"느리지만 한 방이 가장 크다" },        /* 4.65/s · 보스 9.5초 */
+      col:"#DDE3EC", acc:"#C97C33", d:"느리지만 한 방이 가장 커요" },        /* 4.65/s · 보스 9.5초 */
     { id:"dagger",n:"단검", type:"melee", dmg:1, cd:0.18, range:54,  lv:3,
-      col:"#F2F5FA", acc:"#7FE0D0", d:"짧다. 붙어야 하지만 가장 빠르다" },   /* 5.56/s · 보스 7.9초 */
+      col:"#F2F5FA", acc:"#7FE0D0", d:"짧아요. 붙어야 하지만 가장 빨라요" },   /* 5.56/s · 보스 7.9초 */
     { id:"bow",   n:"활",   type:"shot",  dmg:3, cd:0.80, range:FW, sv:380, pierce:true, lv:1,
-      col:"#C9A227", acc:"#8A5E3C", d:"화살이 줄줄이 꿰뚫는다. 떼에 강하다" }, /* 3.75/s · 보스는 제일 느리지만 떼는 제일 빠르다 */
-    { id:"gun",   n:"총",   type:"shot",  dmg:2, cd:0.56, range:FW, sv:660, lv:1,
-      col:"#8A94A6", acc:"#3A4150", d:"탄이 빠르다. 거리를 벌려도 닿는다" },  /* 3.57/s · 보스 12.3초 */
+      col:"#C9A227", acc:"#8A5E3C", d:"화살이 줄줄이 꿰뚫어요. 떼에 강해요" }, /* 3.75/s · 보스는 제일 느리지만 떼는 제일 빠르다 */
+    { id:"gun",   n:"총",   type:"shot",  dmg:2, cd:0.45, range:FW, sv:660, lv:1,
+      col:"#8A94A6", acc:"#3A4150", d:"탄이 빨라요. 거리를 벌려도 닿아요" },  /* 3.57/s · 보스 12.3초 */
     { id:"fan",   n:"부채", type:"melee", dmg:2, cd:0.72, range:84, both:true, lv:2,
-      col:"#FF9FC4", acc:"#B9A7FF", d:"앞뒤 양쪽을 동시에. 끼었을 때 강하다" } /* 한쪽 2.78/s · 양쪽 5.56/s */
+      col:"#FF9FC4", acc:"#B9A7FF", d:"앞뒤 양쪽을 동시에. 끼었을 때 강해요" } /* 한쪽 2.78/s · 양쪽 5.56/s */
   ],
 
   stages:[
-    { nm:"홀로",   tg:"좌우에서 한 마리씩 온다",   need:10, hp:[1,1], sp:[46,58], rate:[1.6,1.3],
+    { nm:"홀로",   tg:"좌우에서 한 마리씩 와요",   need:10, hp:[1,1], sp:[46,58], rate:[1.6,1.3],
       max:1, from:"side",
       bg:"moon" },
-    { nm:"둘씩",   tg:"땅에서 솟아 나온다",        need:16, hp:[1,2], sp:[52,66], rate:[1.3,1.05],
+    { nm:"둘씩",   tg:"땅에서 솟아 나와요",        need:16, hp:[1,2], sp:[52,66], rate:[1.3,1.05],
       max:2, from:"ground",
       bg:"cave" },
-    { nm:"셋씩",   tg:"머리 위로 뛰어넘는다",      need:22, hp:[2,2], sp:[60,76], rate:[1.1,0.9],
+    { nm:"셋씩",   tg:"머리 위로 뛰어넘어요",      need:22, hp:[2,2], sp:[60,76], rate:[1.1,0.9],
       max:3, from:"both", leap:true,
       bg:"lava" },
-    { nm:"우두머리", tg:"끝으로 가면 반대편에서 나온다", need:0, hp:[1,2], sp:[56,70], rate:[2.2,1.8],
+    { nm:"우두머리", tg:"끝으로 가면 반대편에서 나와요", need:0, hp:[1,2], sp:[56,70], rate:[2.2,1.8],
       max:2, from:"both", leap:true, boss:true, wrap:true,
       bg:"snow" },
     /* 무기 교체는 걷어냈다 — 한 판 내내 같은 무기여야 손에 익는다.
        대신 '파도'로 간다. 한꺼번에 몰려왔다가 잠시 비는 리듬. */
-    { nm:"파도",   tg:"떼로 몰려왔다 잠시 빈다",   need:30, hp:[2,3], sp:[66,84], rate:[0.95,0.78],
+    { nm:"파도",   tg:"떼로 몰려왔다가 잠시 비어요",   need:30, hp:[2,3], sp:[66,84], rate:[0.95,0.78],
       max:5, from:"both", leap:true, wave:{ n:4, every:5.0 },
       bg:"abyss" }
   ],
 
   UPGRADES:[
     { id:"dmg",   t:"공격력 +1",    d:"무기와 상관없이 더 아프게", c:"#FF8D7A" },
-    { id:"speed", t:"공격 속도 ↑",  d:"휘두르는 간격이 짧아진다", c:"#7FE0D0" },
-    { id:"range", t:"공격 범위 ↑",  d:"더 멀리서도 닿는다",       c:"#B9A7FF" },
-    { id:"walk",  t:"이동 속도 ↑",  d:"더 빨리 걷는다",           c:"#FFD45E" },
-    { id:"heal",  t:"하트 회복",    d:"하트를 하나 되찾는다",     c:"#FF9FC4" }
+    { id:"speed", t:"공격 속도 ↑",  d:"휘두르는 간격이 짧아져요", c:"#7FE0D0" },
+    { id:"range", t:"공격 범위 ↑",  d:"더 멀리서도 닿아요",       c:"#B9A7FF" },
+    { id:"walk",  t:"이동 속도 ↑",  d:"더 빨리 걸어요",           c:"#FFD45E" },
+    { id:"heal",  t:"하트 회복",    d:"하트를 하나 되찾아요",     c:"#FF9FC4" }
   ]
 };
 
@@ -1508,7 +1508,7 @@ function makeBattle(char){
     g.combo++; g.comboT = 0;
     if (g.combo > g.bestCombo) g.bestCombo = g.combo;
     g.killed++; g.stars++;
-    var gain = 110 + (g.combo-1)*30;
+    var gain = 110 + (Math.min(g.combo,30)-1)*30;
     g.addScore(gain);
     g.burst(x, GY-18, "#FFD45E", 11);
     g.pop(x, GY-58, "+"+Math.round(gain*g.mult), "#FFD45E");
@@ -1540,7 +1540,7 @@ function makeBattle(char){
       if (g.combo > g.bestCombo) g.bestCombo = g.combo;
       g.addScore(2600);
       g.burst(b.x, GY-50, "#FFD45E", 26);
-      g.pop(b.x, GY-110, "쓰러뜨렸다!", "#FFD45E");
+      g.pop(b.x, GY-110, "쓰러뜨렸어요!", "#FFD45E");
       return true;
     }
     return false;
@@ -2008,7 +2008,7 @@ function makeBattle(char){
         ctx.rotate(w.id === "sword" ? (g.swing>0 ? (-1.25 + (1-g.swing)*1.7) : -0.12)
                                     : (g.swing>0 ? (-0.5 + (1-g.swing)*0.9) : 0.05));
         var L = w.id === "sword" ? R*0.52 + 18 : R*0.5 + 14;
-        ctx.rotate(Math.PI/4); ctx.imageSmoothingEnabled = false;
+        ctx.rotate(Math.PI/4); ctx.imageSmoothingEnabled = true;
         ctx.drawImage(wim, -L*0.14, -L*0.86, L, L);
       } else if (w.id === "fan"){
         ctx.rotate(g.swing>0 ? (-0.6 + (1-g.swing)*0.9) : -0.1);
@@ -2213,7 +2213,7 @@ function makeBattle(char){
       for (i=0;i<xs.length;i++){
         ctx.save(); ctx.translate(xs[i], GY);
         if (g.inv > 0) ctx.globalAlpha = 0.5;
-        Chars.drawChar(ctx, g.char, g.cos, { scale:1.0, tilt:g.face*0.8, bob:hop, face:g.face, pose:g.inv>0?"hit":"walk" });
+        Chars.drawChar(ctx, g.char, g.cos, { scale:1.5, tilt:g.face*0.8, bob:hop, face:g.face, pose:g.inv>0?"hit":"walk" });
         drawWeapon(ctx, g.face);
         if (g.wp.both) drawWeapon(ctx, -g.face);
         ctx.restore();
@@ -2249,7 +2249,7 @@ function makeBattle(char){
     if (g.choosing){
       ctx.fillStyle="rgba(28,20,34,.86)"; ctx.fillRect(0,-EXT,FW,VH);
       ctext(ctx, "Lv." + g.lv + " 강화 선택", FW/2, 86-EXT/2, 28, "#FFD45E", OUT);
-      ctext(ctx, "터치하면 반짝이는 카드로 정해집니다", FW/2, 118-EXT/2, 15, "#FFFFFF", null);
+      ctext(ctx, "터치하면 반짝이는 카드로 정해져요", FW/2, 118-EXT/2, 15, "#FFFFFF", null);
       for (i=0;i<g.cards.length;i++){
         var u = g.cards[i], cy = 150-EXT/2 + i*96, on = (i === g.cursor);
         ctx.save();
@@ -2276,17 +2276,17 @@ global.Games = {
   FW:FW, FH:VH,
   list:[
     { key:MJ.key, name:MJ.name, color:MJ.color, desc:MJ.desc, hint:MJ.hint, make:makeBattle,  diff:1, reward:"+420",
-      guide:{ click:"터치 = 걷는 방향 바꾸기", goal:"공격은 자동으로 나갑니다. 방향만 정하면 됩니다. 무기는 새 게임을 시작할 때마다 무작위로 정해지고, 그 판 내내 그대로입니다.",
-        steps:stNames(MJ.stages), tip:"화면 아래 칸에서 지금 무기의 공격력·공격 속도·공격 범위를 볼 수 있습니다. 활·총은 멀리서, 단검은 붙어서 싸우세요." } },
+      guide:{ click:"터치 = 걷는 방향 바꾸기", goal:"공격은 자동으로 나가요. 방향만 정하면 돼요. 무기는 새 게임을 시작할 때마다 무작위로 정해지고, 그 판 내내 그대로예요.",
+        steps:stNames(MJ.stages), tip:"화면 아래 칸에서 지금 무기의 공격력·공격 속도·공격 범위를 볼 수 있어요. 활·총은 멀리서, 단검은 붙어서 싸워요." } },
     { key:EA.key, name:EA.name, color:EA.color, desc:EA.desc, hint:EA.hint, make:makeEat,     diff:1, reward:"+300",
-      guide:{ click:"터치 = 좌 ↔ 우", goal:"바구니를 좌우로 움직여 과일을 받습니다. 폭탄은 받으면 안 됩니다.",
-        steps:stNames(EA.stages), tip:"폭탄은 검은 구에 심지가 달려 있습니다. 색이 아니라 모양으로 구분하세요." } },
+      guide:{ click:"터치하면 방향이 바뀌어요", goal:"바구니를 좌우로 움직여 과일을 받아요. 폭탄은 받으면 안 돼요.",
+        steps:stNames(EA.stages), tip:"폭탄은 검은 공에 심지가 달려 있어요. 색이 아니라 모양으로 구분해요." } },
     { key:NN.key, name:NN.name, color:NN.color, desc:NN.desc, hint:NN.hint, make:makeNeomeo,  diff:2, reward:"+350",
       guide:{ click:"터치 = 점프", goal:"달려오는 친구를 뛰어넘어요. 친구를 밟으면 한 번 더 높이 뛰어요.",
         steps:stNames(NN.stages), tip:"높은 울타리는 그냥 점프로는 못 넘어요. 앞의 초록 발판을 먼저 밟으세요." } },
     { key:DD.key, name:DD.name, color:DD.color, desc:DD.desc, hint:DD.hint, make:makeDalyeo,  diff:3, reward:"+300",
-      guide:{ click:"터치 = 좌 ↔ 우", goal:"자동으로 달리는 동안 쿠키 벽의 구멍으로 빠져나갑니다. 단계가 오르면 화면이 통째로 90도씩 돌아가서, 같은 터치가 다른 방향이 됩니다.",
-        steps:stNames(DD.stages), tip:"화면이 돌면 손이 아니라 눈을 믿으세요. 캐릭터가 가는 쪽이 항상 '앞'입니다." } }
+      guide:{ click:"터치하면 방향이 바뀌어요", goal:"자동으로 달리는 동안 쿠키 벽의 구멍으로 빠져나가요. 단계가 오르면 화면이 통째로 90도씩 돌아가서, 같은 터치가 다른 방향이 돼요.",
+        steps:stNames(DD.stages), tip:"화면이 돌면 손이 아니라 눈을 믿어요. 캐릭터가 가는 쪽이 항상 '앞'이에요." } }
   ],
   util:{ rr:rr, fs:fs, circ:circ, starPath:starPath, ctext:ctext, img:gimg, dBox:dBox }
 };

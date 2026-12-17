@@ -36,7 +36,7 @@ var S = {
   admin:{ on:false, stage:0, god:false }
 };
 /* 관리자 도구는 주소 뒤에 ?dev=1 이 있을 때만 보이고 켜진다 */
-var DEV = /[?&]dev=1(&|$)/.test(location.search);
+var DEV = /[?&]dev=1(&|$)/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   /* 배포본에선 항상 꺼짐 */
 
 /* ───────── 저장값 검증 ─────────
    저장본은 사용자가 마음대로 고칠 수 있는 값이다. 알려진 칸만, 정해진 형식·범위로만 받는다. */
@@ -133,9 +133,6 @@ function save(){
   clearTimeout(saveT);
   saveT = setTimeout(function(){
     try{ localStorage.setItem("mgh_save", JSON.stringify(S)); }catch(e){}
-    if (DB.ready && DB.uid){
-      DB.db.doc("data/users/"+DB.uid+"/profile").set({ save: JSON.stringify(S) }).catch(function(){});
-    }
   }, 350);
 }
 function activeChar(){ return Chars.byId(S.active); }
@@ -388,112 +385,7 @@ var Snd = (function(){
 window.__SND = Snd;              /* QA 훅 */
 function buzz(ms){ if (S.set.vib && navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} } }
 
-/* ───────── 공유 DB ───────── */
-var DB = { ready:false, db:null, user:null, uid:null, rows:[], unsub:null, canWrite:true };
-(async function initDB(){
-  if (!window.claude || !window.claude.use) return initFirebase();
-  try{
-    var db = await claude.use("db");
-    var user = await claude.use("user");
-    if (user){
-      DB.user = user;
-      DB.uid = await user.id();
-      var me = await user.me();
-      if (me) $("#meName").textContent = me.name || "게스트";
-      var cw = await user.can("data.write");
-      if (cw === false) DB.canWrite = false;
-    }
-    if (!db) return;
-    DB.db = db; DB.ready = true;
-    if (DB.uid){
-      try{
-        var snap = await db.doc("data/users/"+DB.uid+"/profile").get();
-        if (snap.exists){
-          var d = snap.data();
-          if (d && typeof d.save === "string"){
-            var o = safeParse(d.save);
-            if (o && o.v && num(o.stats && o.stats.plays, 0, MAXN, 0) >= S.stats.plays){
-              S = sanitize(o); save(); refreshAll();
-            }
-          }
-        }
-      }catch(e){}
-    }
-    $("#setStore").textContent = DB.uid ? "계정에 저장됨" : "이 기기";
-    subscribeRank();
-  }catch(e){}
-})();
-
-/* 아티팩트 밖(직접 배포한 사이트)에서는 구글 로그인으로 같은 자리를 채운다.
-   auth.js의 CONFIG가 비어 있으면 아무 일도 안 하고 게스트로 남는다. */
-function initFirebase(){
-  if (!window.MGHAuth || !MGHAuth.enabled) return;
-  MGHAuth.init().then(function(A){
-    if (!A) return;
-    A.onChange(function(st){
-      DB.db = st.db; DB.user = st.user; DB.uid = st.uid;
-      DB.ready = !!st.db; DB.canWrite = !!st.uid;
-      $("#meName").textContent = st.name || "게스트";
-      $("#setStore").textContent = st.uid ? "계정에 저장됨" : "이 기기";
-      renderLogin();
-      if (st.uid) loadCloudSave();
-      if (DB.ready) subscribeRank();
-    });
-  });
-}
-async function loadCloudSave(){
-  try{
-    var snap = await DB.db.doc("data/users/"+DB.uid+"/profile").get();
-    if (!snap.exists) return;
-    var d = snap.data();
-    if (!d || typeof d.save !== "string") return;
-    var o = safeParse(d.save);
-    if (o && o.v && num(o.stats && o.stats.plays, 0, MAXN, 0) >= S.stats.plays){
-      S = sanitize(o); save(); refreshAll();
-    }
-  }catch(e){}
-}
-function renderLogin(){
-  var row = $("#loginRow"); if (!row) return;
-  var on = window.MGHAuth && MGHAuth.enabled;
-  row.hidden = !on;
-  if (!on) return;
-  /* 버튼 textContent를 통째로 갈면 안에 있는 구글 G 아이콘까지 날아간다.
-     라벨 span만 갈고, 로그아웃 상태일 때만 G를 보여준다. */
-  var who = $("#loginWho"), lab = $("#loginLabel"), g = $("#btnLogin .gmark");
-  var on = !!MGHAuth.uid;
-  who.textContent = on ? (MGHAuth.name || "로그인됨") : "로그인하면 기록이 계정에 저장됩니다";
-  lab.textContent = on ? "로그아웃" : "구글로 로그인";
-  if (g) g.style.display = on ? "none" : "block";
-}
-
-function subscribeRank(){
-  if (!DB.ready || DB.unsub) return;
-  try{
-    DB.unsub = DB.db.collection("scores").orderBy("total","desc").limit(100)
-      .onSnapshot(function(snap){
-        DB.rows = snap.docs.map(function(d){
-          var v = d.data() || {};
-          return { id:d.id, dd:+v.dd||0, nn:+v.nn||0, ss:+v.ss||0, me:+v.me||0, mj:+v.mj||0,
-                   total:+v.total||0, char:v.char||"dog", lv:+v.lv||1, nm:v.nm||"" };
-        });
-        if (cur === "rank") renderRank();
-      }, function(){ if (cur === "rank") renderRank(); });
-  }catch(e){}
-}
-async function pushScore(){
-  if (!DB.ready || !DB.uid || !DB.canWrite) return;
-  if (S.admin.on) return;              /* 관리자 모드(무적·단계 건너뛰기)로 낸 점수는 랭킹에 안 올린다 */
-  try{
-    await DB.db.doc("scores/"+DB.uid).set({
-      me:S.best.meogeo|0, mj:S.best.mujjil|0, nn:S.best.neomeo|0,
-      dd:S.best.dalyeo|0,
-      total:(S.best.meogeo|0)+(S.best.mujjil|0)+(S.best.neomeo|0)+(S.best.dalyeo|0),
-      char:S.active, lv:lvOf(S.active).lv, at:Date.now(),
-      nm:(window.MGHAuth && MGHAuth.name) || ""
-    });
-  }catch(e){ DB.canWrite = false; }
-}
+/* 친구 랭킹·로그인은 쓰지 않아 걷어냈다(12/17 테스트). 기록은 이 기기에만 저장한다. */
 
 /* ───────── 토스트 ───────── */
 var toastT = 0;
@@ -630,11 +522,12 @@ function renderPick(){
     var b = document.createElement("button");
     b.className = "gameCard";
     b.innerHTML =
-      '<div class="no" style="background:'+gm.color+'"><img src="img/g_'+gm.key+'.png" alt="" aria-hidden="true" onerror="this.replaceWith(document.createTextNode(\'0'+(i+1)+'\'))"></div>' +
+      '<div class="no" style="background:'+gm.color+'"><img src="img/g_'+gm.key+'.png" alt="" aria-hidden="true"></div>' +
       '<div class="gm"><strong></strong><span></span>' +
         '<div class="meta2"><span class="diff">'+starsHTML(gm.diff).replace(/star"/g,'star" style="width:12px;height:12px"')+'</span>' +
-        '<span class="rw"><i class="ic coin"></i>25점마다 1</span></div></div>' +
+        '<span class="rw"><i class="ic coin"></i>'+coinDiv(gm.key)+'점마다 코인 1개</span></div></div>' +
       '<div class="best"></div>';
+    var gi = b.querySelector(".no img"); gi.onerror = function(){ gi.replaceWith(document.createTextNode("0" + (i+1))); };
     b.querySelector("strong").textContent = gm.name;
     b.querySelector("span").textContent = gm.desc;
     b.querySelector(".best").textContent = "최고 " + (S.best[gm.key]||0).toLocaleString();
@@ -742,7 +635,7 @@ function gachaImg(k){
   if (cv._lw === undefined){ cv._lw = cv.width; cv._lh = cv.height; }
   var x = cv.getContext("2d"), W = cv._lw, H = cv._lh, dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (cv._dpr !== dpr){ cv._dpr = dpr; cv.width = W*dpr; cv.height = H*dpr; }
-  x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,W,H); x.imageSmoothingEnabled = false;
+  x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,W,H); x.imageSmoothingEnabled = true;
   var s = W*0.62 / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth*s, h = im.naturalHeight*s;
   x.drawImage(im, (W-w)/2, (H-h)/2, w, h);
 }
@@ -851,7 +744,7 @@ function renderShop(){
   var g = document.createElement("button");
   g.className = "shopRow";
   g.innerHTML = '<canvas width="50" height="50"></canvas>' +
-    '<div class="sm"><strong>캐릭터 뽑기</strong><span>12간지 친구를 뽑습니다 · 중복은 보석 +5</span></div>' +
+    '<div class="sm"><strong>캐릭터 뽑기</strong><span>12간지 친구를 뽑아요 · 중복은 보석 +5</span></div>' +
     '<div class="price"><i class="ic coin"></i>300</div>';
   Chars.paint(g.querySelector("canvas"), Chars.byId("dragon"), freshCos(), { scale:.8, shadow:false });
   g.addEventListener("click", function(){ go("gacha"); });
@@ -959,7 +852,7 @@ function renderMissions(){
       el.querySelector(".mt").textContent = m.t;
       host.appendChild(el);
     });
-    $("#misNote").textContent = "일일 미션은 매일 새로 바뀝니다. 조건을 채우면 자동으로 지급됩니다.";
+    $("#misNote").textContent = "일일 미션은 매일 새로 바뀌어요. 조건을 채우면 자동으로 받아요.";
   } else {
     ACH.forEach(function(a){
       var done = !!S.ach[a.id];
@@ -972,7 +865,7 @@ function renderMissions(){
       el.querySelector(".mp").textContent = a.d;
       host.appendChild(el);
     });
-    $("#misNote").textContent = "업적 보상은 보석으로 지급됩니다.";
+    $("#misNote").textContent = "업적 보상은 보석으로 받아요.";
   }
 }
 
@@ -985,68 +878,23 @@ function myBest(tab){
   return Games.list.reduce(function(n,d){ return n + (S.best[d.key]|0); }, 0);
 }
 function renderRank(){
-  $("#rankTabs").innerHTML = [["total","종합"],["dd","달려달려"],["nn","폴짝폴짝"],
-                              ["me","받아받아"],["mj","무찔무찔"]].map(function(t){
-    return '<button data-tab="'+t[0]+'" aria-pressed="'+(t[0]===rankTab)+'">'+t[1]+'</button>';
-  }).join("");
-  $$("#rankTabs button").forEach(function(b){
-    b.addEventListener("click", function(){ rankTab = b.dataset.tab; renderRank(); });
+  /* 내 기록 표 — 게임별 최고 점수와 합계 */
+  $("#rankTabs").innerHTML = ""; $("#myRank").hidden = true;
+  var host = $("#rankList"); host.innerHTML = "";
+  Games.list.forEach(function(gm){
+    var el = document.createElement("div");
+    el.className = "rankRow";
+    el.innerHTML = '<div class="rn"></div><div class="rs"></div>';
+    el.querySelector(".rn").textContent = gm.name;
+    el.querySelector(".rs").textContent = (S.best[gm.key]|0).toLocaleString();
+    host.appendChild(el);
   });
-
-  var host = $("#rankList"), note = $("#rankNote"), mine = $("#myRank");
-  mine.hidden = true;
-  if (!DB.ready){
-    host.innerHTML = "";
-    var p = document.createElement("p");
-    p.className = "note";
-    p.textContent = (window.MGHAuth && MGHAuth.enabled) ? "로그인하면 친구 랭킹이 보여요. 지금은 내 기록만 보여요." : "친구 랭킹은 준비 중이에요. 지금은 내 기록만 보여요.";
-    host.appendChild(p);
-    var mine = document.createElement("div");
-    mine.className = "rankRow me";
-    mine.innerHTML = '<div class="rk">-</div><canvas width="40" height="40"></canvas>' +
-      '<div class="rn">나</div><div class="rs">' +
-      myBest(rankTab).toLocaleString() + '</div>';
-    Chars.paint(mine.querySelector("canvas"), activeChar(), activeCos(), { scale:.72, shadow:false, bg:false });
-    host.appendChild(mine);
-    note.textContent = "";
-    return;
-  }
-  var key = rankTab;
-  var all = DB.rows.slice().sort(function(a,b){ return b[key]-a[key]; })
-                   .filter(function(r){ return r[key] > 0; });
-  var myIdx = all.findIndex ? all.findIndex(function(r){ return r.id === DB.uid; }) : -1;
-  if (myIdx >= 0){
-    mine.hidden = false;
-    mine.textContent = "내 순위 " + (myIdx+1) + "위 / 전체 " + all.length + "명";
-  } else if (all.length){
-    mine.hidden = false;
-    mine.textContent = "아직 이 종목 기록이 없어요 · 전체 " + all.length + "명 참여 중";
-  }
-  var rows = all.slice(0,50);
-  var ids = rows.map(function(r){ return r.id; });
-  (DB.user && ids.length ? DB.user.profiles(ids) : Promise.resolve({})).then(function(ps){
-    host.innerHTML = "";
-    if (!rows.length){
-      host.innerHTML = '<p class="note">아직 기록이 없어요. 첫 번째 기록을 남겨보세요!</p>';
-      return;
-    }
-    rows.forEach(function(r, i){
-      var el = document.createElement("div");
-      var isMe = r.id === DB.uid;
-      el.className = "rankRow" + (isMe ? " me" : "") + (i<3 ? " p"+(i+1) : "");
-      el.innerHTML = '<div class="rk">'+(i<3 ? '<img src="img/md_'+(i+1)+'.png" alt="'+(i+1)+'등">' : (i+1))+'</div><canvas width="40" height="40"></canvas>' +
-        '<div class="rn"></div><div class="rs">'+r[key].toLocaleString()+'</div>';
-      /* 아티팩트에선 profiles()가 이름을 주고, 구글 로그인에선 남의 계정을
-         못 읽으므로 점수 문서에 같이 저장해 둔 nm을 쓴다. */
-      var nm = (ps[r.id] && ps[r.id].name) || r.nm || (isMe ? "나" : "친구");
-      el.querySelector(".rn").textContent = (isMe ? nm + " (나)" : nm) + " · Lv." + r.lv;
-      Chars.paint(el.querySelector("canvas"), Chars.byId(r.char), freshCos(), { scale:.72, shadow:false });
-      host.appendChild(el);
-    });
-  });
-  note.textContent = DB.canWrite
-    ? "로그인한 친구들의 기록이 함께 보여요."
-    : "읽기 전용으로 열려 있어 내 기록은 올라가지 않아요.";
+  var tot = document.createElement("div");
+  tot.className = "rankRow me";
+  tot.innerHTML = '<div class="rn">합계</div><div class="rs"></div>';
+  tot.querySelector(".rs").textContent = myBest("total").toLocaleString();
+  host.appendChild(tot);
+  $("#rankNote").textContent = "플레이 " + S.stats.plays.toLocaleString() + "판 · 최고 콤보 " + S.stats.bestCombo.toLocaleString();
 }
 
 /* ───────── 게임 가이드 ─────────
@@ -1090,8 +938,7 @@ function renderGuide(){
 function renderSettings(){
   $("#setBgm").value = S.set.bgm;
   $("#setVib").checked = !!S.set.vib;
-  $("#setStore").textContent = DB.uid ? "계정에 저장됨" : "이 기기";
-  renderLogin();
+  $("#setStore").textContent = "이 기기";
   $("#adminRow").hidden = !DEV;            /* 관리자 도구는 ?dev=1 일 때만 */
   $("#setAdmin").checked = !!S.admin.on;
   $("#adminPanel").hidden = !(DEV && S.admin.on);
@@ -1146,15 +993,6 @@ function paintMute(){
 $$(".sndBtn").forEach(function(b){ b.addEventListener("click", function(){ S.set.mute = !S.set.mute; Snd.refresh(); paintMute(); save(); }); });
 paintMute();
 $("#setVib").addEventListener("change", function(e){ S.set.vib = e.target.checked; save(); buzz(40); });
-$("#btnLogin").addEventListener("click", function(){
-  if (!window.MGHAuth || !MGHAuth.enabled) return;
-  if (MGHAuth.uid){
-    MGHAuth.signOut().then(function(){ toast("로그아웃했어요"); });
-  } else {
-    MGHAuth.signIn().then(function(){ toast("반가워요!"); })
-      .catch(function(){ toast("로그인을 취소했어요"); });
-  }
-});
 $("#btnReset").addEventListener("click", function(){
   ask("정말 초기화할까요?", "캐릭터·코인·기록이 모두 사라져요.", "초기화", "취소").then(function(ok){
     if (!ok) return;
@@ -1258,12 +1096,15 @@ function frame(now){
   if (G.over){ endT += dt; if (endT > 1.1) finish(); }
 }
 
+/* 게임마다 코인 기준 점수(테스트 12/17: 무찔무찔만 코인이 많이 쌓여 맞춤) */
+var COIN_DIV = { mujjil:75, meogeo:25, neomeo:15, dalyeo:15 };
+function coinDiv(k){ return Object.prototype.hasOwnProperty.call(COIN_DIV,k) ? COIN_DIV[k] : 25; }
 function finish(){
   var g = G;
   stopGame();
   var c = activeChar(), L = lvOf(c.id);
   var score = Math.min(MAXN, Math.max(0, Math.floor(g.score) || 0));
-  var coins = Math.floor(score/25);
+  var coins = Math.floor(score/coinDiv(g.key));
   var exp   = Math.floor(score/40);
   var isBest = score > (S.best[g.key]||0);
   var gems  = isBest ? 2 : ((S.stats.plays+1) % 3 === 0 ? 1 : 0);
@@ -1285,7 +1126,6 @@ function finish(){
   missionProgress("stars", g.stars);
 
   save(); refreshAll(); checkAch();
-  if (isBest) pushScore();
   if (lvUp){ Snd.lvup(); toast(c.n + " 레벨 업! Lv." + L.lv); }
 
   $("#resultTitle").textContent = isBest ? "신기록!" : "게임 종료";
@@ -1392,7 +1232,7 @@ function drawHUD(){
      그리고 숫자가 올라가는 순간 잠깐 커졌다 돌아온다 — 움직임이 있어야 눈이 먼저 잡는다.
      같은 자리에 있던 게임별 'n / 12' 숫자는 전부 걷어냈다(겹쳐서 둘 다 안 읽혔다). */
   if (G.combo >= 2){
-    var ct = "COMBO " + G.combo;
+    var ct = G.combo + " 콤보";
     var pop = comboPop / COMBO_POP;                 /* 1 → 0 */
     var sc  = 1 + pop * pop * 0.26;
     var d, gr;
@@ -1483,6 +1323,7 @@ window.onBackKey = function(){
   }catch(e){}
   return false;
 };
+window.onInfoOpen = function(){ if (G && !G.over && cur === "game") setPause(true); };
 window.onAppPause = function(){ if (G && !G.over && cur === "game") setPause(true); };
 load();
 ensureMissions();
