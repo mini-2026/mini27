@@ -20,11 +20,11 @@ var GIMG = {};
 /* 그림 그리기 — dBox: (x,y) 가운데, 긴 변을 s에 맞춤 / dFoot: 발이 (x,y), 높이 h */
 function dBox(ctx, im, x, y, s){
   var k = s / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth*k, h = im.naturalHeight*k;
-  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, x-w/2, y-h/2, w, h); ctx.restore();
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, x-w/2, y-h/2, w, h); ctx.restore();
 }
 function dFoot(ctx, im, x, y, h, flip){
   var w = im.naturalWidth * h / im.naturalHeight;
-  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
   ctx.drawImage(im, -w/2, -h, w, h); ctx.restore();
 }
 function gimg(k){ var i = GIMG[k]; return i && i.complete && i.naturalWidth ? i : null; }
@@ -496,7 +496,7 @@ function makeDalyeo(char){
   function cookie(ctx,x,y,r,seed,pal){
     var ci = gimg("cookie");
     if (ci){
-      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(ci, x-r*1.1, y-r*1.1, r*2.2, r*2.2);
+      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(ci, x-r*1.1, y-r*1.1, r*2.2, r*2.2);
       if (pal){                                  /* 단계 색을 한 겹 — 트랙과 벽이 섞이지 않게 */
         ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = .55;
         circ(ctx, x, y, r*.98); ctx.fillStyle = pal[seed % pal.length]; ctx.fill();
@@ -651,7 +651,7 @@ function makeDalyeo(char){
     for (i=0;i<g.gems.length;i++){
       var gm=g.gems[i], pulse=1+Math.sin(g.anim*5+gm.y)*.09;   /* 일시정지면 멈춘다 */
       var gi = gimg("gem");
-      if (gi){ var gw = 28*pulse; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(gi, gm.x-gw/2, gm.y-gw*0.45, gw, gw*0.89); ctx.restore(); }
+      if (gi){ var gw = 28*pulse; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(gi, gm.x-gw/2, gm.y-gw*0.45, gw, gw*0.89); ctx.restore(); }
       else { starPath(ctx,gm.x,gm.y,12*pulse); fs(ctx,"#ffd45e",OUT,2.5); }
     }
     g.drawFx(ctx);
@@ -660,7 +660,7 @@ function makeDalyeo(char){
     if (!g.over){
       ctx.save(); ctx.translate(g.px,g.py); ctx.rotate(-g.ang);
       if (g.inv > 0 || g.grace > 0) ctx.globalAlpha = .5;
-      Chars.drawChar(ctx, g.char, g.cos, { scale:.92, bob:g.bob, tilt:g.steer, pose:g.inv>0?"hit":"walk" });
+      Chars.drawChar(ctx, g.char, g.cos, { scale:1.38, bob:g.bob, tilt:g.steer, pose:g.inv>0?"hit":"walk" });
       ctx.restore();
     }
     for (i=0;i<g.pops.length;i++){
@@ -852,9 +852,9 @@ function makeNeomeo(char){
   var NNS = { run:["o_chick",38], hop:["o_squirrel",36], spike:["o_thorn",40], step:["o_step",30] };
   function drawFoe(ctx,f){
     var ns = NNS[f.k], nim = ns && gimg(ns[0]);
-    if (nim && f.k==="step"){ ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(nim, -40, -43, 80, 45); ctx.restore(); return; }
+    if (nim && f.k==="step"){ ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(nim, -40, -43, 80, 45); ctx.restore(); return; }
     if (nim){ dFoot(ctx, nim, 0, 2, ns[1], f.k==="run"||f.k==="hop"); return; }
-    if (f.k==="wall" && gimg("o_fence")){ var fi = gimg("o_fence"); ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(fi, -21, -f.h, 42, f.h+2); ctx.restore(); return; }
+    if (f.k==="wall" && gimg("o_fence")){ var fi = gimg("o_fence"); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(fi, -21, -f.h, 42, f.h+2); ctx.restore(); return; }
     if (f.k==="mole" && gimg("o_mole") && f.h/NN.MOLE.H > 0.02){
       ctx.save(); ctx.beginPath(); ctx.rect(-30,-80,60,80); ctx.clip();
       dFoot(ctx, gimg("o_mole"), 0, 8 + (1 - f.h/NN.MOLE.H)*44, 44, false); ctx.restore(); return;
@@ -965,7 +965,7 @@ function makeNeomeo(char){
       if (g.inv>0) ctx.globalAlpha = 0.5;   /* 무적 표시 — 깜빡임 대신 반투명 유지 */
       ctx.translate(PX, g.y-18);
       var hop = g.onGround ? Math.abs(Math.sin(g.run*0.035))*0.5 : 1.1;
-      Chars.drawChar(ctx, g.char, g.cos, { scale:.95, bob:hop, tilt:0.6, pose:g.inv>0?"hit":(g.onGround?"walk":"jump") });
+      Chars.drawChar(ctx, g.char, g.cos, { scale:1.42, bob:hop, tilt:0.6, pose:g.inv>0?"hit":(g.onGround?"walk":"jump") });
       ctx.restore();
     }
 
@@ -1309,7 +1309,7 @@ function makeEat(char){
       ctx.save(); ctx.translate(g.px, EA.MY+34);
       if (g.inv > 0) ctx.globalAlpha = 0.5;
       var hop = Math.abs(Math.sin(g.step2*9))*0.7;
-      Chars.drawChar(ctx, g.char, g.cos, { scale:1.0, bob:hop, tilt:g.dir*0.6, face:g.dir<0?-1:1, pose:g.inv>0?"hit":"walk" });
+      Chars.drawChar(ctx, g.char, g.cos, { scale:1.5, bob:hop, tilt:g.dir*0.6, face:g.dir<0?-1:1, pose:g.inv>0?"hit":"walk" });
       ctx.restore();
     }
     /* 진행 방향 */
@@ -2008,7 +2008,7 @@ function makeBattle(char){
         ctx.rotate(w.id === "sword" ? (g.swing>0 ? (-1.25 + (1-g.swing)*1.7) : -0.12)
                                     : (g.swing>0 ? (-0.5 + (1-g.swing)*0.9) : 0.05));
         var L = w.id === "sword" ? R*0.52 + 18 : R*0.5 + 14;
-        ctx.rotate(Math.PI/4); ctx.imageSmoothingEnabled = false;
+        ctx.rotate(Math.PI/4); ctx.imageSmoothingEnabled = true;
         ctx.drawImage(wim, -L*0.14, -L*0.86, L, L);
       } else if (w.id === "fan"){
         ctx.rotate(g.swing>0 ? (-0.6 + (1-g.swing)*0.9) : -0.1);
@@ -2213,7 +2213,7 @@ function makeBattle(char){
       for (i=0;i<xs.length;i++){
         ctx.save(); ctx.translate(xs[i], GY);
         if (g.inv > 0) ctx.globalAlpha = 0.5;
-        Chars.drawChar(ctx, g.char, g.cos, { scale:1.0, tilt:g.face*0.8, bob:hop, face:g.face, pose:g.inv>0?"hit":"walk" });
+        Chars.drawChar(ctx, g.char, g.cos, { scale:1.5, tilt:g.face*0.8, bob:hop, face:g.face, pose:g.inv>0?"hit":"walk" });
         drawWeapon(ctx, g.face);
         if (g.wp.both) drawWeapon(ctx, -g.face);
         ctx.restore();

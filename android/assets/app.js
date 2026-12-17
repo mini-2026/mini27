@@ -635,7 +635,7 @@ function gachaImg(k){
   if (cv._lw === undefined){ cv._lw = cv.width; cv._lh = cv.height; }
   var x = cv.getContext("2d"), W = cv._lw, H = cv._lh, dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (cv._dpr !== dpr){ cv._dpr = dpr; cv.width = W*dpr; cv.height = H*dpr; }
-  x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,W,H); x.imageSmoothingEnabled = false;
+  x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,W,H); x.imageSmoothingEnabled = true;
   var s = W*0.62 / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth*s, h = im.naturalHeight*s;
   x.drawImage(im, (W-w)/2, (H-h)/2, w, h);
 }

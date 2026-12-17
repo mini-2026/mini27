@@ -2279,7 +2279,7 @@ function drawSpr(ctx, im, face){
   var k = 52/192, W = im.naturalWidth*k, H = im.naturalHeight*k;
   ctx.save();
   if (face < 0) ctx.scale(-1, 1);
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
   ctx.drawImage(im, -W/2, 22-H, W, H);
   ctx.restore();
 }
@@ -2289,7 +2289,7 @@ function drawChar(ctx, c, cos, o){
   var t = (o.time != null) ? o.time : (typeof performance !== "undefined" ? performance.now() : 0);
   ctx.save();
   if (o.scale && o.scale !== 1) ctx.scale(o.scale, o.scale);
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
 
   if (o.shadow !== false){
     ctx.fillStyle = "rgba(58,46,40,.18)";
