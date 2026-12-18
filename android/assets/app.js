@@ -606,6 +606,8 @@ function renderDetail(){
       '<span class="bar"><i style="width:'+Math.round(Math.max(.08,Math.min(1,x[2]))*100)+'%"></i></span>' +
       '<span class="vl">'+x[1]+'</span></div>';
   }).join("");
+  var ab = Chars.abil(c.id);
+  $("#detAbil").innerHTML = '<b>'+ab.t+'</b><span>'+ab.d+'</span>';
   var btn = $("#btnEquipChar");
   btn.disabled = (S.active === c.id);
   btn.textContent = (S.active === c.id) ? "지금 플레이 중" : "이 친구로 플레이";
@@ -1013,7 +1015,11 @@ function startGame(key){
   if (!def) return;
   var c = activeChar();
   G = def.make(c);
-  G.mult = totalMult(c);
+  G.mult = G.baseMult = totalMult(c);
+  /* 캐릭터 능력 + 피버 */
+  var ab = Chars.abil(c.id).fx; G.ab = ab;
+  G.shield = ab.shield || 0; G.revive = ab.revive || 0;
+  G.fever = Math.min(0.99, ab.fStart || 0); G.feverT = 0; G.feverN = 0;
   G.cos = activeCos();
   G.def = def;
   endT = 0; last = 0; setPause(false);
@@ -1088,11 +1094,69 @@ function frame(now){
   if (G.stars > prevStars){ Snd.get(); prevStars = G.stars; }
   if (G.hearts < prevHearts){ Snd.hit(); buzz(70); prevHearts = G.hearts; }
   if (G.combo > prevCombo) comboPop = COMBO_POP;
+  feverTick(dt);
   comboPop = Math.max(0, comboPop - dt);
   prevCombo = G.combo;
 
   render();
   if (G.over){ endT += dt; if (endT > 1.1) finish(); }
+}
+
+/* 피버 타임 — 성공(콤보가 오를 때)마다 게이지가 차고, 가득 차면 몇 초 동안 점수 ×2 · 무적.
+   콤보가 5 이상이면 더 많이 찬다. 실패해도 게이지는 줄지 않는다(초보도 한 판에 한 번은 본다). */
+var FEVER_N = 22, FEVER_T = 6;
+function feverTick(dt){
+  var g = G, ab = g.ab || {};
+  if (g.over) return;
+  if (g.feverIn > 0) g.feverIn = Math.max(0, g.feverIn - dt);
+  if (g.feverT > 0){
+    g.feverT = Math.max(0, g.feverT - dt);
+    g.fever = g.feverT / g.feverMax;
+    if (g.feverT <= 0){ g.mult = g.baseMult; g.fever = 0; }
+    /* 반짝이 — 판 전체에 천천히 떠오르는 금빛 입자 */
+    if (Math.random() < dt*18 && g.parts.length < 150){
+      g.parts.push({ x:Math.random()*LW, y:40+Math.random()*(FH-80), vx:(Math.random()-.5)*30, vy:-60-Math.random()*60, life:1.6, max:1.6, c:Math.random()<.5?"#ffd45e":"#fff3b0", r:2.6+Math.random()*2 });
+    }
+    return;
+  }
+  var up = G.combo - prevCombo;
+  if (up > 0){
+    g.fever += up * (G.combo >= 5 ? 1.5 : 1) / FEVER_N * (ab.fRate || 1);
+    if (g.fever >= 1){
+      g.feverMax = FEVER_T + (ab.fTime || 0); g.feverT = g.feverMax; g.fever = 1; g.feverN++;
+      g.mult = g.baseMult * (ab.fMul || 2);
+      g.feverIn = 1.2;
+      buzz(40);
+    }
+  }
+}
+function drawFever(){
+  var g = G;
+  /* 게이지 — 단계 표시 줄 아래 얇은 막대 */
+  var x = 18, y = 96, w = LW-36, h = 7;
+  U.rr(ctx, x, y, w, h, 4); U.fs(ctx, "#efe5d6", null);
+  if (g.fever > 0.01){
+    ctx.save(); U.rr(ctx, x, y, w, h, 4); ctx.clip();
+    var gr = ctx.createLinearGradient(x,0,x+w,0); gr.addColorStop(0,"#ffb347"); gr.addColorStop(1,"#ffd45e");
+    ctx.fillStyle = g.feverT > 0 ? gr : "#ffcf6b"; ctx.fillRect(x, y, w*g.fever, h); ctx.restore();
+  }
+  if (g.feverT <= 0) return;
+  /* 판 가장자리 금빛 테두리(천천히 숨쉬듯, 깜빡임 아님) */
+  var a = 0.35 + 0.15*Math.sin(g.time*3);
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,200,70,"+a+")"; ctx.lineWidth = 10;
+  ctx.strokeRect(5, FY+5, LW-10, FH-10);
+  ctx.restore();
+  /* 처음 1.2초 큰 글씨, 그다음엔 아래쪽에 남은 시간 */
+  var m = (g.ab && g.ab.fMul) || 2;
+  if (g.feverIn > 0){
+    ctx.save(); ctx.globalAlpha = Math.min(1, g.feverIn*2.5);
+    U.ctext(ctx, "피버 타임!", LW/2, FY+FH*0.36, 46, "#ffd45e", OUT);
+    U.ctext(ctx, "점수 ×" + m, LW/2, FY+FH*0.36+44, 22, "#fff", OUT);
+    ctx.restore();
+  } else {
+    U.ctext(ctx, "피버 ×" + m + " · " + Math.ceil(g.feverT) + "초", LW/2, FY+28, 18, "#ffd45e", OUT);
+  }
 }
 
 /* 게임마다 코인 기준 점수(테스트 12/17: 무찔무찔만 코인이 많이 쌓여 맞춤) */
@@ -1103,8 +1167,9 @@ function finish(){
   stopGame();
   var c = activeChar(), L = lvOf(c.id);
   var score = Math.min(MAXN, Math.max(0, Math.floor(g.score) || 0));
-  var coins = Math.floor(score/coinDiv(g.key));
-  var exp   = Math.floor(score/40);
+  var gab = g.ab || {};
+  var coins = Math.floor(score/coinDiv(g.key) * (gab.coin || 1));
+  var exp   = Math.floor(score/40 * (gab.exp || 1));
   var isBest = score > (S.best[g.key]||0);
   var gems  = isBest ? 2 : ((S.stats.plays+1) % 3 === 0 ? 1 : 0);
 
@@ -1185,6 +1250,7 @@ function render(){
   ctx.strokeStyle="rgba(74,58,46,.25)"; ctx.lineWidth=3; ctx.stroke();
 
   drawHUD();
+  drawFever();
   if (G.banner>0) drawBanner();
   if (paused) drawPaused();
   if (G.over) drawOver();
