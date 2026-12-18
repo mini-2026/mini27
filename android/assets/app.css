@@ -933,3 +933,15 @@ body:has(#nav[hidden]) #ver,body[data-screen="game"] #ver,body[data-screen="resu
 .ai-sheet .ai-upd button.btn,.ai-sheet #updRow button.btn{min-height:40px!important;height:auto!important}
 @keyframes ai-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ai-sheet .ai-chk.spin svg{animation:none}}
+
+/* 0.2.01 일러스트 아이콘 */
+.sndBtn img{width:22px;height:22px;object-fit:contain;display:block}
+.sndBtn .sOff,.sndBtn.off .sOn{display:none}
+.sndBtn.off .sOff{display:block}
+.pill.back img{width:22px;height:22px;object-fit:contain;display:block}
+.mission .mbadge{background:transparent !important;border:0 !important;display:flex;align-items:center;justify-content:center}
+.mission .mbadge img{width:32px;height:32px;object-fit:contain}
+.mission .mbadge img{filter:grayscale(1);opacity:.5}
+.mission.done .mbadge img{filter:none;opacity:1}
+.rw2 .exp{border:0 !important;border-radius:0 !important;background:url("img/ui_exp.png") center/contain no-repeat !important}
+.shopRow .shopIco{width:50px;height:50px;object-fit:contain;flex:none}
