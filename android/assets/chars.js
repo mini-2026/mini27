@@ -2818,9 +2818,27 @@ function paintCostume(el, slot, id){
   }
 }
 
+/* 캐릭터 능력 — 게임 4종 모두에 똑같이 적용된다. 등급이 높을수록 세다.
+   coin·exp: 보상 배율 / shield: 처음 n번 부딪혀도 하트 안 줄어듦 / revive: 쓰러지면 하트 n개로 다시
+   fRate: 피버 게이지 차는 속도 / fStart: 시작할 때 게이지 / fTime: 피버 시간 더하기(초) / fMul: 피버 점수 배율 / inv: 부딪힌 뒤 무적 시간 배율 */
+var ABIL = {
+  rat:    { t:"알뜰살뜰", d:"코인 +20%",                         fx:{ coin:1.2 } },
+  ox:     { t:"든든한 뿔", d:"처음 한 번 부딪혀도 하트가 안 줄어요", fx:{ shield:1 } },
+  horse:  { t:"질주 본능", d:"피버 게이지가 25% 빨리 차요",         fx:{ fRate:1.25 } },
+  sheep:  { t:"포근한 털", d:"경험치 +30%",                       fx:{ exp:1.3 } },
+  chicken:{ t:"아침 기상", d:"피버 게이지 40%를 채우고 시작해요",     fx:{ fStart:0.4 } },
+  pig:    { t:"느긋한 낮잠", d:"피버 시간 +2초",                   fx:{ fTime:2 } },
+  tiger:  { t:"맹수의 포효", d:"피버 때 점수 ×3",                  fx:{ fMul:3 } },
+  snake:  { t:"유연한 몸", d:"부딪힌 뒤 무적 시간 2배",              fx:{ inv:2 } },
+  monkey: { t:"재주꾼", d:"코인 +40%",                            fx:{ coin:1.4 } },
+  rabbit: { t:"날쌘 귀", d:"처음 두 번 부딪혀도 하트가 안 줄어요",     fx:{ shield:2 } },
+  dog:    { t:"끈기", d:"쓰러지면 한 번 하트 1개로 다시 일어나요",     fx:{ revive:1 } },
+  dragon: { t:"용의 기운", d:"피버 때 점수 ×3 · 게이지 30% 빨리 · 보호막 1번", fx:{ fMul:3, fRate:1.3, shield:1 } }
+};
 global.Chars = {
   RARITY:RARITY, CHARS:CHARS, byId:function(id){ return BY_ID[id] || CHARS[0]; },
-  SLOTS:SLOTS, COSTUMES:COSTUMES,
+  SLOTS:SLOTS, COSTUMES:COSTUMES, ABIL:ABIL,
+  abil:function(id){ return ABIL[id] || { t:"", d:"", fx:{} }; },
   /* hand 슬롯은 v4에서 제거했다. 예전 세이브에 남아 있어도 그리는 쪽에서 무시한다. */
   freshCos:function(){ return { hat:"none", eye:"none", neck:"none", back:"none", fx:"none", bg:"none" }; },
   drawChar:drawChar, paint:paint, paintStage:paintStage, paintCostume:paintCostume,

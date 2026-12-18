@@ -294,7 +294,17 @@ Base.prototype.pop = function(x,y,t,c){ if (this.pops.length >= 20) this.pops.sh
 Base.prototype.hurt = function(){
   if (this.god) return;                 /* 관리자 무적 */
   if (this.inv > 0 || this.over) return;
-  this.hearts--; this.inv = 1.7; this.flash = 1; this.combo = 0;
+  if (this.feverT > 0) return;          /* 피버 중엔 안 다친다 */
+  var ab = this.ab || {};
+  if (this.shield > 0){                 /* 캐릭터 능력: 보호막 */
+    this.shield--; this.inv = 1.2 * (ab.inv || 1);
+    this.pop(240, 300, "보호막!", "#7fd4ff"); return;
+  }
+  this.hearts--; this.inv = 1.7 * (ab.inv || 1); this.flash = 1; this.combo = 0;
+  if (this.hearts <= 0 && this.revive > 0){   /* 캐릭터 능력: 다시 일어나기 */
+    this.revive--; this.hearts = 1; this.inv = 2.4;
+    this.pop(240, 300, "다시 일어났어요!", "#ffd45e"); return;
+  }
   /* 화면 흔들림은 사용자 규칙으로 없앴다 (shake는 항상 0) */
   if (this.hearts <= 0){ this.over = true; this.endedAt = this.time; }
 };
