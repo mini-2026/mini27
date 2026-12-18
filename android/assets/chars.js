@@ -2254,6 +2254,29 @@ function drawBody(ctx, c, t){
 /* 등급 반짝임은 폐기했다 — 캐릭터 뒤에서 번쩍여 정작 캐릭터가 안 보였다.
    반짝임이 필요하면 '효과' 치장으로 직접 달면 된다. */
 /* 그림 스프라이트 — 받은 도트 그림이 있으면 코드 그림 대신 쓴다. 못 불러오면 예전 코드 그림 그대로 */
+/* 치장 그림 — 예전 벡터 치장이 차지하던 자리(상자: x,y,w,h)에 일러스트를 맞춰 넣는다 */
+var CSB = {"hat":{"bow":[-21,-23.2,40,8],"party":[-15.1,-45.9,28.3,33.4],"cap":[-18,-32.4,43.4,24.8],"flower":[-24.9,-29.1,20.5,19.8],"band":[-20.2,-21.5,36.5,9.6],"sprout":[-13.1,-36.9,24.3,20.6],"leafhat":[-17.9,-27.2,33.8,14.9],"beanie":[-17.4,-36.7,32.8,25.9],"straw":[-27.5,-28.4,53,21.6],"horn":[-15.7,-34.9,31.5,19.5],"antenna":[-11.5,-42,23,25.5],"chef":[-17.7,-40.4,33.5,27.4],"bucket":[-16.5,-36,31,22.9],"cowboy":[-28.5,-27.5,55,21],"witch":[-24.4,-49.9,46.8,40.3],"bandage":[-18.2,-29.4,35.9,18.4],"flowerc":[-18.2,-26.6,35.4,14.1],"pirate":[-18.4,-24.6,39.4,19.3],"tophat":[-23.4,-40,44.8,31],"phones":[-21.2,-34.4,40.5,29],"starclip":[-20.7,-26,20,13.6],"sunflower":[-26.1,-30.6,23,22],"mushroom":[-19.5,-27.5,37,16],"antlers":[-18.2,-39.9,36.5,23.9],"pilot":[-21.2,-31,40.5,22.1],"crownice":[-15.6,-34,29.3,22.1],"crown":[-15.6,-31,29.3,19.4],"halo":[-15.6,-34,29.3,12.8],"bone":[-8.7,-30.2,31.5,23.3],"cloud":[-19.6,-35.9,36.9,24.1],"cactus":[-17.2,-43.6,32.5,34.4],"cone":[-14.6,-43.7,26.9,40.5],"candle":[-18.4,-47.7,34.8,37.5],"helmet":[-24.4,-34.7,46.8,28.5],"propeller":[-18.5,-35.5,34.9,29.1],"pumpkin":[-17.5,-38.7,33,30.6],"laurel":[-17,-34.6,34,24.5],"bubblehat":[-20,-38.5,38,36.1]},"eye":{"glasses":[-20.1,-15.6,38.3,13.6],"patch":[-19.2,-17.2,36.5,14.8],"mask":[-19.2,-17.4,36.5,14.5],"heart":[-15.1,-14.4,28.3,11.6],"monocle":[-6.4,-16.4,22.4,21.5],"red3d":[-17.6,-15.5,33.3,12.9],"nerd":[-21.2,-17.4,40.5,16.3],"shades":[-20.5,-15.5,39,12.1],"oneeye":[-11.5,-18.6,21,18.9],"visor":[-20.4,-16.6,38.8,12.8],"goggles":[-23,-18.5,44,15.9],"gold":[-20.6,-16,39.3,14.3],"sleepmask":[-19.1,-16.7,36.3,13.9],"starpatch":[-19.2,-17.2,36.5,14.8],"cyber":[-6.5,-16.9,23.8,14.5],"bandaid":[-12.9,-11,23.8,15.3],"clownnose":[-8.7,-10.4,15.5,14.8],"moustache":[-17.1,-5.7,32.3,9.6],"pixelshade":[-20.2,-16.5,38.5,14.5],"snorkel":[-22,-30.1,43.3,29.8],"rainbowg":[-17.9,-16.1,33.8,14.5]},"neck":{"ribbon":[-15,1.6,28,8.4],"bandana":[-15.2,2,28.5,19.5],"bowtie":[-14.1,0,26.3,14.3],"tie":[-13,2.1,24,24.3],"scarf":[-15.2,2.1,28.5,23.3],"frill":[-17.2,-0.4,32.5,8.9],"bell":[-15.1,2.6,28.3,15.5],"lei":[-23.4,1.3,45.3,11.5],"neckband":[-15.2,1.8,28.5,8.9],"tielong":[-12,1.4,22,31.3],"scarf2":[-16.2,0.5,30.5,31.3],"whistle":[-21.2,3.4,40.4,17.4],"ruff":[-22.4,-1.1,42.8,14.3],"camera":[-14.2,0.5,26.5,22.5],"medal":[-9,1.4,16,23.8],"bowbig":[-17.4,-1.9,32.8,24.8],"shawl":[-19.4,0.6,36.8,20.1],"chain":[-23.1,2.6,44.3,18.3],"choker":[-15.2,1.8,28.5,12.6],"beads":[-23.9,2.6,45.8,9.8],"fur":[-24.2,-2.7,46.5,15.1],"lanyard":[-13.4,-0.4,24.8,27.5],"crystal":[-12.9,2.6,23.8,22],"starn":[-21.4,4,40.8,16.8],"pearl":[-21.9,3.5,41.8,8.8],"towel":[-14,-0.4,26,21.5],"ropeknot":[-16,0.9,30,16.6],"candyneck":[-16.7,6.4,31.5,10.8],"starbadge":[-16.1,1.5,32.3,17.3],"keyring":[-13,1.1,24,23.9],"harmonica":[-13.2,1.4,24.5,18.3],"binocular":[-12.1,-0.1,22.3,22.4],"feathercollar":[-17.5,2,33,22.5],"neckphones":[-19.6,0.4,37.3,21],"garland":[-17.1,2.3,32.3,14.9]},"back":{"pack":[-18.5,-10.6,35,35.6],"tail":[-37.4,-0.7,22.8,16.9],"shell":[-27.5,-10,53,39.1],"cape":[-22.5,-3.5,43,35.5],"balloons":[-28.1,-35,54.3,48.4],"shield":[-31.5,-7.9,27,34.9],"bigsword":[2.6,-23.7,23.3,58.6],"drumpack":[-23.5,-0.9,45,24.9],"umbrella":[-27.5,-31.9,53,56.9],"scarfcape":[-21.7,-1.9,41.5,32.9],"leafwing":[-30.2,-3.7,58.5,18.5],"bat":[-29.2,-7,56.5,22.9],"icewing":[-32.2,-8.6,62.5,22.5],"fairy":[-31.7,-11.1,61.5,31.3],"feather":[-29.7,-3,57.5,20.5],"rocket":[-22.2,-10.6,42.5,28.6],"bubblepack":[-27,-10.5,50,35.5],"flag":[11,-25.4,24.1,47.4],"lantern":[2,-15.5,22.5,35],"guitar":[-2.1,-22.4,29,50.6],"crystalwing":[-30.1,-10.5,58.3,23.3],"jet":[-20.2,-0.6,38.5,27.6],"starcape":[-22.5,-1.9,43,33.9],"wings":[-29.7,-3,57.5,20.5],"scroll":[-30,-12.4,57.5,41.3],"basket":[-19.5,-9,37,36],"ladder":[-27.2,-25,49.8,63],"broom":[-13,-12.1,39.6,54],"kite":[-43.9,-42.2,54.6,64.3],"board":[-14.6,-17.1,28.8,53.4],"windmill":[-25.9,-27.4,49.8,57.3],"fishtail":[-35.4,1.3,28.8,30.8],"beetlewing":[-26.6,3.3,51.3,23.5],"sunwing":[-32,0.6,62,26.3]}};
+var CSMH = { hat:30, eye:17, neck:22, back:46 };
+var CSW = { clownnose:8, bandaid:15 };
+var CSPEEK = { pack:1, rocket:1, jet:1, bubblepack:1, drumpack:1, basket:1 };
+function csImg(k){ var im = SPR[k]; return im && im.complete && im.naturalWidth ? im : null; }
+function wearImg(ctx, slot, id){
+  var b = CSB[slot] && CSB[slot][id], im = b && csImg("cs_"+slot+"_"+id);
+  if (!im) return false;
+  var iw = im.naturalWidth, ih = im.naturalHeight;
+  var k = Math.min(b[2]/iw, Math.max(b[3], CSMH[slot])/ih);
+  if (CSW[id]) k = CSW[id]/iw;                      /* 작은 얼굴 소품은 크기를 따로 */
+  var w = iw*k, h = ih*k, cx = b[0] + b[2]/2, y;
+  if (slot === "back" && CSPEEK[id]){                /* 몸에 다 가려지는 등 소품은 옆으로 살짝 비껴 보이게 */
+    ctx.translate(cx + 13, b[1] + b[3]/2); ctx.rotate(0.28);
+    ctx.drawImage(im, -w/2, -h/2, w, h); return true;
+  }
+  if (slot === "hat") y = b[1] + b[3] - h;          /* 모자는 머리에 얹히게 아래를 맞춘다 */
+  else if (slot === "neck") y = b[1];               /* 목 소품은 목에서 아래로 */
+  else y = b[1] + b[3]/2 - h/2;
+  ctx.drawImage(im, cx - w/2, y, w, h);
+  return true;
+}
 var SPR = {}, SPR_LEFT = 0;
 (function(){
   if (typeof Image === "undefined") return;
@@ -2262,6 +2285,8 @@ var SPR = {}, SPR_LEFT = 0;
     .concat([["dog_walk","img/d_walk.png"],["dog_jump","img/d_jump.png"],["dog_hit","img/d_hit.png"]])
     .concat(["rat","ox","tiger","rabbit","dragon","snake","horse","sheep","monkey","chicken","pig"].reduce(function(a,k){
       ["walk","jump","hit"].forEach(function(p){ a.push([k+"_"+p, "img/a_"+k+"_"+p+".png"]); }); return a; }, []));
+  Object.keys(CSB).forEach(function(s){ Object.keys(CSB[s]).forEach(function(id){ L.push(["cs_"+s+"_"+id, "img/cs_"+s+"_"+id+".png"]); }); });
+  COSTUMES.bg.forEach(function(b){ if (b.id !== "none") L.push(["cs_bg_"+b.id, "img/cs_bg_"+b.id+".webp"]); });
   SPR_LEFT = L.length;
   L.forEach(function(p){
     var im = new Image();
@@ -2313,6 +2338,7 @@ function drawChar(ctx, c, cos, o){
      이미 벡터이고 그게 더 낫다는 평을 받았다. */
   function wear(slot, id){
     if (!id || id === "none") return;
+    ctx.save(); ctx.imageSmoothingEnabled = true; var ok = wearImg(ctx, slot, id); ctx.restore(); if (ok) return;
     var v = CV[slot] && CV[slot][id];
     if (v){ ctx.save(); v(ctx, t/1000); ctx.restore(); return; }
   }
@@ -2347,7 +2373,7 @@ function paint(el, c, cos, opt){
     ctx.arcTo(w,0,w,h,rb); ctx.arcTo(w,h,0,h,rb);
     ctx.arcTo(0,h,0,0,rb); ctx.arcTo(0,0,w,0,rb);
     ctx.closePath(); ctx.clip();
-    BG[cos.bg](ctx, w, h, tb/1000);
+    bgDraw(ctx, cos.bg, w, h, tb/1000);
     ctx.restore();
   }
   var s = (opt.scale || 1) * Math.min(w,h) / 86;
@@ -2389,6 +2415,13 @@ function bgHill(ctx,W,H,col,base,amp,per,off){
 }
 function fxr(i){ var x = Math.sin(i*127.1)*43758.5453; return x - Math.floor(x); }
 
+/* 배경 치장 — 일러스트가 있으면 비율 그대로 덮어 깔고, 없으면 예전 코드 그림 */
+function bgDraw(ctx, id, w, h, tt){
+  var im = csImg("cs_bg_"+id);
+  if (!im){ BG[id](ctx, w, h, tt); return; }
+  var k = Math.max(w/im.naturalWidth, h/im.naturalHeight), iw = im.naturalWidth*k, ih = im.naturalHeight*k;
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (w-iw)/2, h-ih, iw, ih); ctx.restore();
+}
 var BG = {
   sky: function(ctx,W,H,t){
     bgSky(ctx,W,H,"#8FCBF5","#E4F4FF");
@@ -2669,7 +2702,7 @@ function paintStage(el, c, cos, opt){
      게임 안에서는 안 쓴다 — 게임은 자기 배경이 따로 있고, 거기까지 바뀌면 플레이가 안 보인다. */
   if (scene){ /* 로비: 뒤 장면(초원 그림)이 비치게 캔버스는 비워 둔다 */ }
   else if (cos && cos.bg && BG[cos.bg]){
-    BG[cos.bg](ctx, W, H, t/1000);
+    bgDraw(ctx, cos.bg, W, H, t/1000);
   } else {
     var bands = 6;
     for (i=0;i<bands;i++){
@@ -2743,7 +2776,7 @@ function paintCostume(el, slot, id){
     ctx.arcTo(w,0,w,h,rad); ctx.arcTo(w,h,0,h,rad);
     ctx.arcTo(0,h,0,0,rad); ctx.arcTo(0,0,w,0,rad);
     ctx.closePath(); ctx.clip();
-    bf(ctx, w, h, (typeof performance !== "undefined" ? performance.now() : 0)/1000);
+    bgDraw(ctx, id, w, h, (typeof performance !== "undefined" ? performance.now() : 0)/1000);
     ctx.restore();
     return;
   }
@@ -2761,6 +2794,13 @@ function paintCostume(el, slot, id){
     ctx.beginPath(); ctx.arc(8,-21,4.5,0,6.2832); ctx.fill();
     paintFx(ctx, id, (typeof performance !== "undefined" ? performance.now() : 0)/1000);
     ctx.restore();
+    return;
+  }
+  /* 일러스트 치장은 칸 가운데에 비율 그대로 */
+  var ci = csImg("cs_"+slot+"_"+id);
+  if (ci){
+    var kk = Math.min(w*0.78/ci.naturalWidth, h*0.78/ci.naturalHeight), cw2 = ci.naturalWidth*kk, ch2 = ci.naturalHeight*kk;
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(ci, (w-cw2)/2, (h-ch2)/2, cw2, ch2); ctx.restore();
     return;
   }
   /* 벡터 치장은 칸 가운데에 키워서 보여 준다 */
