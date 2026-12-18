@@ -1,7 +1,7 @@
 /* 미니27 서비스 워커 — 오프라인 플레이용 (DEV-B)
    웹페이지 / APK 경로 전용. */
 /* 버전을 올리면 옛 캐시가 지워진다. 배포할 때마다 반드시 올릴 것. */
-var CACHE = "mgh-0.2.01";   /* 화면 버전(설정 > 버전)과 같게 */
+var CACHE = "mgh-0.2.02";   /* 화면 버전(설정 > 버전)과 같게 */
 var FILES = [
   "./index.html",
   "./app.css",
@@ -14,7 +14,7 @@ var FILES = [
   "./manifest.webmanifest",
   "./img/ui_coin.png", "./img/ui_gem.png", "./img/ui_gear.png", "./img/ui_home.png", "./img/ui_paw.png", "./img/ui_play.png", "./img/ui_book.png", "./img/ui_pause.png",
   "./img/ui_shop.png", "./img/ui_rank.png", "./img/ui_mission.png",
-  "./img/ui_heart.png", "./img/ui_heart0.png", "./img/ui_star.png", "./img/ui_star0.png"
+  "./img/ui_heart.png", "./img/ui_heart0.png", "./img/ui_star.png", "./img/ui_star0.png", "./img/ui_snd.png", "./img/ui_mute.png", "./img/ui_back.png", "./img/ui_mis.png", "./img/ui_exp.png", "./img/gc_close.png"
 ];
 /* 정상 응답(200, 같은 출처 또는 CORS)만 캐시에 넣는다. 404·오류·불투명 응답은 넣지 않는다 */
 function cacheable(res){ return res && res.ok && (res.type === "basic" || res.type === "cors"); }

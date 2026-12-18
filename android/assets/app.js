@@ -743,10 +743,9 @@ function renderShop(){
   var host = $("#shopGrid"); host.innerHTML = "";
   var g = document.createElement("button");
   g.className = "shopRow";
-  g.innerHTML = '<canvas width="50" height="50"></canvas>' +
+  g.innerHTML = '<img class="shopIco" src="img/gc_close.png" alt="" aria-hidden="true">' +
     '<div class="sm"><strong>캐릭터 뽑기</strong><span>12간지 친구를 뽑아요 · 중복은 보석 +5</span></div>' +
     '<div class="price"><i class="ic coin"></i>300</div>';
-  Chars.paint(g.querySelector("canvas"), Chars.byId("dragon"), freshCos(), { scale:.8, shadow:false });
   g.addEventListener("click", function(){ go("gacha"); });
   host.appendChild(g);
 
@@ -845,7 +844,7 @@ function renderMissions(){
       var pct = Math.round(Math.min(1, m.prog/m.target)*100);
       var el = document.createElement("div");
       el.className = "mission" + (m.done ? " done" : "");
-      el.innerHTML = '<div class="mbadge" style="background:'+(m.done?"#7fe0d0":"#ffe3a3")+'">'+(m.done?"✓":"!")+'</div>' +
+      el.innerHTML = '<div class="mbadge'+(m.done?" ok":"")+'"><img src="img/ui_mis.png" alt="" aria-hidden="true"></div>' +
         '<div class="mi"><div class="mt"></div><div class="mbar"><i style="width:'+pct+'%"></i></div>' +
         '<div class="mp">'+Math.min(m.prog,m.target)+' / '+m.target+'</div></div>' +
         '<div class="reward">'+(m.done?"완료":'<i class="ic coin"></i>+'+m.reward)+'</div>';

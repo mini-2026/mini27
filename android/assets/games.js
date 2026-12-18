@@ -14,8 +14,9 @@ var VH = 680, EXT = VH - FH;
 var OUT = "#4a3a2e";
 var GIMG = {};
 (function(){ if (typeof Image === "undefined") return;
-  ["cookie","gem","f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_slime","m_bat","m_sprout","m_frog","m_boss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".png"; GIMG[k] = i; });
+  ["cookie","gem","f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_slime","m_bat","m_sprout","m_frog","m_boss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","t_tree","t_pine","t_cactus"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".png"; GIMG[k] = i; });
   ["snow","night","desert","meadow","space"].forEach(function(k){ var i = new Image(); i.src = "img/fl_"+k+".webp"; GIMG["fl_"+k] = i; });
+  ["meadow","desert","snow","night","lava","space"].forEach(function(k){ var i = new Image(); i.src = "img/gr_"+k+".webp"; GIMG["gr_"+k] = i; });
   ["meadow","sky","dusk","space","night","snow","desert","mint","cave","lava","gold","abyss"].forEach(function(k){ var i = new Image(); i.src = "img/bg_"+k+".webp"; GIMG["bg_"+k] = i; }); })();
 /* 그림 그리기 — dBox: (x,y) 가운데, 긴 변을 s에 맞춤 / dFoot: 발이 (x,y), 높이 h */
 function dBox(ctx, im, x, y, s){
@@ -227,6 +228,21 @@ var Scene = (function(){
     hills(ctx, th.mid, gy - 10, 18, 260, -sc*0.55);
     }
 
+    /* 땅 — 일러스트 바닥 띠를 옆으로 이어 깐다. 그림의 땅 표면(GRT)을 gy에 맞춘다 */
+    var GRM = { meadow:"meadow", dusk:"meadow", sky:"meadow", mint:"meadow", candy:"meadow", grape:"meadow",
+                desert:"desert", gold:"desert", shallow:"desert", reef:"desert", kelp:"desert", deep:"desert", abyssal:"desert",
+                snow:"snow", forest:"night", night:"night", abyss:"night", cave:"lava", lava:"lava", space:"space", moon:"space" };
+    var GRT = { meadow:[51,"#845736"], desert:[55,"#CE9657"], snow:[51,"#ADC4CB"], night:[52,"#392C3F"], lava:[53,"#543532"], space:[48,"#573F63"] };
+    var gk = GRM[name] || "meadow", gm = gimg("gr_" + gk);
+    if (gm){
+      var gh = 110, gk2 = gh / gm.naturalHeight, gw = gm.naturalWidth * gk2, gtop = GRT[gk][0] * gk2;
+      ctx.fillStyle = GRT[gk][1]; ctx.fillRect(0, gy + gh - gtop - 2, 480, 480);
+      var gx = -(((sc % gw) + gw) % gw);
+      ctx.save(); ctx.imageSmoothingEnabled = true;
+      for (; gx < 480; gx += gw - 1) ctx.drawImage(gm, gx, gy - gtop, gw, gh);
+      ctx.restore();
+      return th;
+    }
     ctx.fillStyle = th.soil; ctx.fillRect(0, gy, 480, 480-gy);
     ctx.fillStyle = th.top;  ctx.fillRect(0, gy, 480, 14);
     ctx.strokeStyle = OUT; ctx.lineWidth = 3;
@@ -518,6 +534,13 @@ function makeDalyeo(char){
      예전엔 x=-18 / CW+18 에 4~7px 짜리를 찍어서 화면 가장자리에서 점처럼 보였다. */
   function roadside(ctx, deco, ink, sd){
     var i;
+    var RSK = { "초원":"t_tree", "사막":"t_cactus", "눈밭":"t_pine", "밤숲":"t_pine" }, rim = RSK[deco] && gimg(RSK[deco]);
+    if (rim){
+      ctx.save();
+      if (deco === "밤숲") ctx.filter = "brightness(.72) saturate(.85)";
+      dFoot(ctx, rim, 0, 14, deco === "사막" ? 40 : 50, sd % 2 === 1);
+      ctx.restore(); return;
+    }
     if (deco === "초원"){
       ctx.fillStyle = "#5E9A3E";
       ctx.beginPath(); ctx.moveTo(0,-30); ctx.lineTo(15,7); ctx.lineTo(-15,7); ctx.closePath();
