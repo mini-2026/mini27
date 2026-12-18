@@ -16,7 +16,7 @@ var GIMG = {};
 (function(){ if (typeof Image === "undefined") return;
   ["cookie","gem","f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_slime","m_bat","m_sprout","m_frog","m_boss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","t_tree","t_pine","t_cactus"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".png"; GIMG[k] = i; });
   ["snow","night","desert","meadow","space"].forEach(function(k){ var i = new Image(); i.src = "img/fl_"+k+".webp"; GIMG["fl_"+k] = i; });
-  ["meadow","desert","snow","night","lava","space"].forEach(function(k){ var i = new Image(); i.src = "img/gr_"+k+".webp"; GIMG["gr_"+k] = i; });
+  ["meadow","desert","snow","night","lava","space","bush"].forEach(function(k){ var i = new Image(); i.src = "img/gr_"+k+".webp"; GIMG["gr_"+k] = i; });
   ["meadow","sky","dusk","space","night","snow","desert","mint","cave","lava","gold","abyss"].forEach(function(k){ var i = new Image(); i.src = "img/bg_"+k+".webp"; GIMG["bg_"+k] = i; }); })();
 /* 그림 그리기 — dBox: (x,y) 가운데, 긴 변을 s에 맞춤 / dFoot: 발이 (x,y), 높이 h */
 function dBox(ctx, im, x, y, s){
@@ -1260,6 +1260,13 @@ function makeEat(char){
     Scene.paint(ctx, cfg().s.bg, { y:FH-48, t:g.time, scroll:g.time*22 });
 
     /* 과수원 — 위에서 과일이 떨어지는 이유를 화면이 설명해 줘야 한다 */
+    var bsh = gimg("gr_bush");
+    if (bsh){
+      var bh3 = 92, bw3 = bsh.naturalWidth*bh3/bsh.naturalHeight;
+      ctx.save(); ctx.imageSmoothingEnabled = true;
+      for (var bxx = 0; bxx < FW; bxx += bw3 - 1) ctx.drawImage(bsh, bxx, -EXT - 4, bw3, bh3);
+      ctx.restore();
+    } else {
     ctx.fillStyle = "rgba(60,90,45,.55)";
     for (i=0;i<7;i++){
       var bx = i*78 - 20, bw = 54 + Scene.rnd(i)*36;
@@ -1269,6 +1276,7 @@ function makeEat(char){
     for (i=0;i<5;i++){
       var tx = 24 + i*112;
       ctx.fillRect(tx-4, -EXT, 8, 16 + Scene.rnd(i+2)*10);
+    }
     }
 
     /* 받는 선 */
