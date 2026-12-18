@@ -857,7 +857,7 @@ function renderMissions(){
       var done = !!S.ach[a.id];
       var el = document.createElement("div");
       el.className = "mission" + (done ? " done" : "");
-      el.innerHTML = '<div class="mbadge" style="background:'+(done?"#ffd45e":"#cfd8e8")+'">'+(done?"★":"?")+'</div>' +
+      el.innerHTML = '<div class="mbadge'+(done?" ok":"")+'"><img src="img/md_1.png" alt="" aria-hidden="true"></div>' +
         '<div class="mi"><div class="mt"></div><div class="mp"></div></div>' +
         '<div class="reward">'+(done?"달성":'<i class="ic gem"></i>+'+a.gem)+'</div>';
       el.querySelector(".mt").textContent = a.t;
@@ -917,7 +917,7 @@ function renderGuide(){
         '<ol class="gSteps"></ol>' +
         '<p class="gTip"></p>' +
       '</div>';
-    card.querySelector(".gDot").style.background = gm.color;
+    card.querySelector(".gDot").innerHTML = '<img src="img/g_'+gm.key+'.png" alt="" aria-hidden="true">';
     card.querySelector(".gName").textContent = gm.name;
     card.querySelector(".gClick").textContent = gd.click || gm.hint;
     card.querySelector(".gGoal").textContent = gd.goal || gm.desc;
