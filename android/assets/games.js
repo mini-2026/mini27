@@ -266,7 +266,12 @@ var Scene = (function(){
 function stLabel(i, st){ return i < st.length ? ((i+1) + "단계 · " + st[i].nm) : "무한 모드"; }
 function stSub(i, st){   return i < st.length ? st[i].nm : "더 빨라져요"; }
 function stTag(i, st){   return i < st.length ? st[i].tg : "끝까지 — 최고 점수에 도전!"; }
+/* 무한 모드: 상한에 닿은 뒤에도 단계마다 1%씩 아주 천천히 (최대 2배) — 달려달려와 같은 방식 */
+function endless(cap, v, over){ return Math.min(2.0, Math.min(cap, v) + Math.max(0, over-9)*0.01); }
+/* 한 단계 안에서도 시간이 지날수록 조금씩 빨라진다 (40초에 +8%까지) */
+function ramp(g){ return 1 + Math.min(0.08, (g.stT || 0) * 0.002); }
 function setStage(g, i, st){
+  g.stT = 0;
   g.stageName = stLabel(i, st); g.stageTag = stTag(i, st); g.bannerSub = stSub(i, st);
   g.endless = i >= st.length;
 }
@@ -314,6 +319,7 @@ Base.prototype.tickCommon = function(dt){
   if (this._real && now - this._real > 300) this.grace = 0.6;
   this._real = now;
   this.grace = Math.max(0, (this.grace || 0) - dt);
+  this.stT = (this.stT || 0) + dt;
   this.flash = Math.max(0, this.flash - dt*3);
   this.shake = 0;                        /* 흔들림 기능 제거 — 어느 게임이 값을 넣어도 화면은 안 흔들린다 */
   this.inv   = Math.max(0, this.inv - dt);
@@ -399,7 +405,7 @@ function makeDalyeo(char){
     var over = Math.max(0, g.stageIdx - (DD.stages.length-1));
     /* 무한 11번째까지 1.6배, 그 뒤로도 단계마다 1%씩 아주 천천히 (최대 2.2배) — 끝없는 판 방지 */
     var boost = Math.min(2.2, Math.min(1.6, 1 + 0.10*over) + Math.max(0, over-11)*0.01);
-    return { s:s, boost:boost, rand: s.rand || (over>0 ? [3.2,4.6] : null) };
+    return { s:s, boost:boost*ramp(g), rand: s.rand || (over>0 ? [3.2,4.6] : null) };
   }
   function enter(i){
     var c, s;
@@ -768,7 +774,7 @@ function makeNeomeo(char){
     var i = Math.min(g.stageIdx, NN.stages.length-1);
     var s = NN.stages[i];
     var over = Math.max(0, g.stageIdx-(NN.stages.length-1));
-    return { s:s, boost: Math.min(1.45, 1+0.05*over) };
+    return { s:s, boost: endless(1.45, 1+0.05*over, over)*ramp(g) };
   }
   function enter(i){
     g.stageIdx = i;
@@ -1119,7 +1125,7 @@ function makeEat(char){
     var i = Math.min(g.stageIdx, EA.stages.length-1);
     var s = EA.stages[i];
     var over = Math.max(0, g.stageIdx-(EA.stages.length-1));
-    return { s:s, boost: Math.min(1.5, 1+0.055*over), need: s.need + over*2 };
+    return { s:s, boost: endless(1.5, 1+0.055*over, over)*ramp(g), need: s.need + over*2 };
   }
   function enter(i){
     g.stageIdx = i;
@@ -1484,7 +1490,7 @@ function makeBattle(char){
     var i = Math.min(g.stageIdx, MJ.stages.length-1);
     var s = MJ.stages[i];
     var over = Math.max(0, g.stageIdx-(MJ.stages.length-1));
-    return { s:s, boost: Math.min(1.5, 1+0.055*over), need: s.need + over*5 };
+    return { s:s, boost: endless(1.5, 1+0.055*over, over)*ramp(g), need: s.need + over*5 };
   }
   function enter(i){
     g.stageIdx = i;
