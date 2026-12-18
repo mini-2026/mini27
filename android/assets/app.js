@@ -1005,7 +1005,7 @@ $("#btnReset").addEventListener("click", function(){
 /* ───────── 게임 러너 ───────── */
 var cv = $("#cv"), ctx = cv.getContext("2d"), dpr = 1, G = null, raf = 0, last = 0, endT = 0;
 var prevStars = 0, prevHearts = 3, prevCombo = 0, comboPop = 0;
-var COMBO_POP = 0.26;   /* 콤보가 오를 때 커졌다 돌아오는 시간(초) */
+var COMBO_POP = 0.26, comboBig = 0, bonusT = 0, bonusTxt = "";   /* 콤보가 오를 때 커졌다 돌아오는 시간(초) */
 var COMBO_D   = 7;      /* 콤보 글씨 두께(px) — 압출 깊이 */
 function fitCanvas(){ dpr = Math.min(window.devicePixelRatio||1, 2); cv.width = LW*dpr; cv.height = LH*dpr; }
 fitCanvas(); window.addEventListener("resize", fitCanvas);
@@ -1023,7 +1023,7 @@ function startGame(key){
   G.cos = activeCos();
   G.def = def;
   endT = 0; last = 0; setPause(false);
-  prevStars = 0; prevHearts = 3; prevCombo = 0; comboPop = 0;
+  prevStars = 0; prevHearts = 3; prevCombo = 0; comboPop = 0; comboBig = 0; bonusT = 0;
   if (DEV && S.admin.on){
     G.god = !!S.admin.god;
     if (S.admin.stage > 0 && G._enter) G._enter(S.admin.stage);
@@ -1094,12 +1094,22 @@ function frame(now){
   if (G.stars > prevStars){ Snd.get(); prevStars = G.stars; }
   if (G.hearts < prevHearts){ Snd.hit(); buzz(70); prevHearts = G.hearts; }
   if (G.combo > prevCombo) comboPop = COMBO_POP;
+  if (G.combo >= 10 && Math.floor(G.combo/10) > Math.floor(prevCombo/10)) comboBonus();
+  comboBig = Math.max(0, comboBig - dt); bonusT = Math.max(0, bonusT - dt);
   feverTick(dt);
   comboPop = Math.max(0, comboPop - dt);
   prevCombo = G.combo;
 
   render();
   if (G.over){ endT += dt; if (endT > 1.1) finish(); }
+}
+
+/* 10·20·30…콤보마다 보너스 점수 + 큰 콤보 글씨 (흔들림 없이 커졌다 돌아오기만) */
+function comboBonus(){
+  var m = Math.floor(G.combo/10)*10, b = Math.min(m, 50) * 30;
+  var before = G.score; G.addScore(b);
+  bonusTxt = "보너스 +" + Math.round(G.score - before); bonusT = 1.4;
+  comboBig = 0.6; comboPop = 0.6; Snd.perfect(); buzz(30);
 }
 
 /* 피버 타임 — 성공(콤보가 오를 때)마다 게이지가 차고, 가득 차면 몇 초 동안 점수 ×2 · 무적.
@@ -1298,8 +1308,8 @@ function drawHUD(){
      같은 자리에 있던 게임별 'n / 12' 숫자는 전부 걷어냈다(겹쳐서 둘 다 안 읽혔다). */
   if (G.combo >= 2){
     var ct = G.combo + " 콤보";
-    var pop = comboPop / COMBO_POP;                 /* 1 → 0 */
-    var sc  = 1 + pop * pop * 0.26;
+    var pop = comboBig > 0 ? comboBig / 0.6 : comboPop / COMBO_POP;   /* 1 → 0 */
+    var sc  = 1 + pop * pop * (comboBig > 0 ? 0.6 : 0.26);
     var d, gr;
     ctx.save();
     ctx.translate(LW - 20, FY + 42);
@@ -1326,6 +1336,14 @@ function drawHUD(){
     ctx.beginPath(); ctx.rect(-300, -21, 320, 10); ctx.clip();
     ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillText(ct, 0, 0);
     ctx.restore();
+    ctx.restore();
+  }
+  if (bonusT > 0){                                  /* 10콤보마다 보너스 점수 */
+    ctx.save(); ctx.globalAlpha = Math.min(1, bonusT * 2.5);
+    ctx.font = '24px "Jua", system-ui, sans-serif'; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = OUT;
+    var by = FY + 84 - (1.4 - bonusT) * 14;
+    ctx.strokeText(bonusTxt, LW - 20, by); ctx.fillStyle = "#fff"; ctx.fillText(bonusTxt, LW - 20, by);
     ctx.restore();
   }
 
