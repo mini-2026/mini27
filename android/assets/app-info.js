@@ -7,7 +7,7 @@
   var VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || "0.0.00";
   var INFO = window.APP_INFO || {};
   var NOTES = Array.isArray(INFO.notes) ? INFO.notes : [];
-  var latest = null, checking = false, failed = false, btn = null, st = null, lay = null, gob = null, vp = null, cbb = null, urow = null;
+  var lastChk = 0, latest = null, checking = false, failed = false, btn = null, st = null, lay = null, gob = null, vp = null, cbb = null, urow = null;
 
   function n(v){ return String(v).replace(/^v/, "").split(".").map(function(x){ return parseInt(x, 10) || 0; }); }
   function newer(a, b){ var x = n(a), y = n(b), i; for (i = 0; i < Math.max(x.length, y.length); i++){ if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) > (y[i]||0); } return false; }
@@ -36,10 +36,10 @@
   }
   function check(){
     if (!online() || checking) { paint(); return; }
-    checking = true; failed = false; paint();
-    fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { cache:"no-store" })
+    checking = true; failed = false; lastChk = Date.now(); paint();
+    fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer" })
       .then(function(r){ if (!r.ok) throw 0; return r.json(); })
-      .then(function(j){ var t = j && typeof j.tag_name === "string" ? j.tag_name.replace(/^v/, "") : ""; if (/^\d+(\.\d+){0,3}$/.test(t)) latest = t; })
+      .then(function(j){ var t = j && typeof j.tag_name === "string" ? j.tag_name.replace(/^v/, "") : ""; if (/^\d+(\.\d+){0,3}$/.test(t)) latest = t; else throw 0; })
       .catch(function(){ failed = true; })
       .then(function(){ checking = false; paint(); });
   }
@@ -89,5 +89,10 @@
   var sv = document.getElementById("setVer"); if (sv) sv.textContent = VERSION;
   paint();
   if (online()) check();
+  /* 다시 볼 때는 30분에 한 번만 확인 (GitHub 확인 횟수 제한 1시간 60번) */
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState !== "visible" || Date.now() - lastChk < 30 * 60e3) return;
+    check();
+  });
   window.MiniInfo = { close:close, isOpen:function(){ return !!lay; }, version:VERSION };
 })();

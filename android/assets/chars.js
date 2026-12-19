@@ -1896,7 +1896,7 @@ function paintFx(ctx, id, t){
     ctx.globalAlpha = Math.max(0, Math.min(1, a));
     var sz = f.size;
     if (f.mode === "pulse") sz = f.size * (0.4 + ph*1.1);
-    if (f.mode === "halo")  sz = f.size * (1 + i*0.34 + Math.sin(t*2)*0.06);
+    if (f.mode === "halo")  sz = f.size * (1 + i*0.34);
     fxShape(ctx, f.shape, x, y, sz, f.col);
   }
   ctx.restore();

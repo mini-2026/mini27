@@ -664,6 +664,37 @@ function doGacha(times){
 }
 $("#btnGacha").addEventListener("click", function(){ doGacha(1); });
 $("#btnGacha10").addEventListener("click", function(){ doGacha(10); });
+/* 보석 30으로 아직 없는 친구를 골라 데려온다 */
+var PICK_GEM = 30;
+function renderPick(){
+  var host = $("#pickGrid"); host.innerHTML = "";
+  var left = Chars.CHARS.filter(function(c){ return !S.owned[c.id]; });
+  if (!left.length){ host.innerHTML = '<p class="pickNone">모든 친구를 모았어요</p>'; return; }
+  left.forEach(function(c){
+    var b = document.createElement("button");
+    b.className = "pickCell"; b.type = "button";
+    b.innerHTML = '<canvas width="64" height="64"></canvas><span></span>';
+    b.querySelector("span").textContent = c.n;
+    b.setAttribute("aria-label", c.n + " 데려오기");
+    Chars.paint(b.querySelector("canvas"), c, freshCos(), { scale:0.9 });
+    b.addEventListener("click", function(){ pickChar(c); });
+    host.appendChild(b);
+  });
+}
+function pickChar(c){
+  if (S.owned[c.id]) return;
+  if (S.gems < PICK_GEM){ toast("보석이 부족해요 (" + PICK_GEM + " 필요)"); return; }
+  ask(c.n + " 데려올까요?", "보석 " + PICK_GEM + "개를 써요", "데려오기", "취소").then(function(ok){
+    if (!ok || S.owned[c.id] || S.gems < PICK_GEM) return;
+    S.gems -= PICK_GEM; S.owned[c.id] = true; S.cos[c.id] = freshCos(); lvOf(c.id);
+    gachaLast = c; Chars.paint($("#gachaChar"), c, freshCos(), { scale:1.35 });
+    $("#gachaMsg").textContent = c.rar.name + " " + c.n + " — 새 친구!";
+    save(); refreshAll(); checkAch(); renderPick();
+  });
+}
+$("#btnPick").addEventListener("click", function(){
+  var g = $("#pickGrid"); g.hidden = !g.hidden; if (!g.hidden) renderPick();
+});
 
 /* ───────── 치장 ───────── */
 var cosSlot = "hat";

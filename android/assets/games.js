@@ -139,7 +139,7 @@ var Scene = (function(){
     },
     star: function(ctx, t, sc){
       for (var i=0;i<34;i++){
-        var tw = 0.35 + 0.65*Math.abs(Math.sin(t*1.6 + i));
+        var tw = 0.35 + 0.65*sr(i+3);
         ctx.fillStyle = "rgba(255,255,255," + tw.toFixed(2) + ")";
         var s = sr(i) < 0.18 ? 2.6 : 1.6;
         ctx.fillRect(sr(i)*480, sr(i+40)*250, s, s);
@@ -156,7 +156,7 @@ var Scene = (function(){
     fire: function(ctx, t, sc){
       for (var i=0;i<12;i++){
         var x = sr(i)*480, y = 120 + sr(i+7)*200 + Math.sin(t*1.2+i*2)*18;
-        var a = 0.25 + 0.75*Math.abs(Math.sin(t*2.2 + i*1.7));
+        var a = 0.25 + 0.75*sr(i+11);
         ctx.fillStyle = "rgba(255,226,120," + a.toFixed(2) + ")";
         ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 6.2832); ctx.fill();
       }
@@ -688,7 +688,7 @@ function makeDalyeo(char){
       }
     }
     for (i=0;i<g.gems.length;i++){
-      var gm=g.gems[i], pulse=1+Math.sin(g.anim*5+gm.y)*.09;   /* 일시정지면 멈춘다 */
+      var gm=g.gems[i], pulse=1;   /* 일시정지면 멈춘다 */
       var gi = gimg("gem");
       if (gi){ var gw = 28*pulse; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(gi, gm.x-gw/2, gm.y-gw*0.45, gw, gw*0.89); ctx.restore(); }
       else { starPath(ctx,gm.x,gm.y,12*pulse); fs(ctx,"#ffd45e",OUT,2.5); }
@@ -1857,8 +1857,7 @@ function makeBattle(char){
     paint(); ctx.restore();
   }
   function drawFoe(ctx, f){
-    var col = f.flash>0 ? "#FFFFFF"
-            : (f.maxHp>=3 ? "#A05CC0" : f.maxHp===2 ? "#D4604E" : "#E8846E");
+    var col = (f.maxHp>=3 ? "#A05CC0" : f.maxHp===2 ? "#D4604E" : "#E8846E");
     if (f.ph === 0){
       ctx.beginPath();
       ctx.moveTo(-22,0); ctx.quadraticCurveTo(-16,-12,0,-12);
@@ -1879,7 +1878,6 @@ function makeBattle(char){
       var fy = mk==="m_bat" ? -6 : 0, fh = mk==="m_slime" ? 28 : 34;
       dFoot(ctx, mim, 0, fy, fh, f.side > 0);
       /* 맞으면 밝게 — ctx.filter는 iOS Safari에서 안 돼서 '더하기 합성'으로 한 번 더 그린다 */
-      if (f.flash>0) hitGlow(ctx, function(){ dFoot(ctx, mim, 0, fy, fh, f.side > 0); });
       if (f.maxHp > 1){
         for (var h2=0; h2<f.maxHp; h2++){
           ctx.fillStyle = h2 < f.hp ? "#FF6B6B" : "rgba(255,255,255,.25)";
@@ -1911,14 +1909,13 @@ function makeBattle(char){
     /* 보스 고양이 v2 — 전엔 둥근 네모에 삼각 귀 둘이라 '큰 상자'로 보였다.
        고양이로 읽히려면 (1) 둥근 머리와 통통한 몸이 따로 (2) 귀 안쪽 분홍
        (3) 세로 동공 (4) 볼 라인과 수염 (5) 앞발 — 이 다섯이 필요하다. */
-    var body = b.flash>0 ? "#FFFFFF" : g.wp.col;
-    var dark = b.flash>0 ? "#DDDDDD" : g.wp.acc;
+    var body = g.wp.col;
+    var dark = g.wp.acc;
     var face = g.px < b.x ? -1 : 1;            /* 플레이어 쪽을 본다 */
-    var br   = Math.sin(b.t*2.4)*1.6;          /* 숨쉬기 */
+    var br   = 0;
     var bim = gimg("m_boss");
     if (bim){
       dFoot(ctx, bim, 0, 0, 84 + br, face < 0);
-      if (b.flash>0) hitGlow(ctx, function(){ dFoot(ctx, bim, 0, 0, 84 + br, face < 0); });
     } else {
 
     /* 꼬리 — 뒤쪽에서 느리게 흔들린다 */
