@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="0.2.06">
+<meta name="app-version" content="0.2.07">
 <title>미니27</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
@@ -24,7 +24,7 @@
 </style>
 </head>
 <body><meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="app.css?v=0.2.06">
+<link rel="stylesheet" href="app.css?v=0.2.07">
 
 <div id="app">
 
@@ -78,9 +78,9 @@
     <div class="cabinet"><canvas id="cv" width="480" height="840"></canvas>
       <div class="pauseMenu" id="pauseMenu" hidden>
         <b>일시정지</b>
-        <button class="big primary" id="pmResume">이어서 하기</button>
+        <button class="big primary" id="pmResume">계속하기</button>
         <button class="big" id="pmRestart">다시 시작</button>
-        <button class="big" id="pmQuit">그만하기</button>
+        <button class="big" id="pmQuit">처음 화면으로</button>
       </div>
     </div>
   </section>
@@ -147,6 +147,8 @@
       <button class="big primary" id="btnGacha">뽑기 (300)</button>
       <button class="big" id="btnGacha10">10번 뽑기 (2,700)</button>
     </div>
+    <button class="big pickBtn" id="btnPick"><img src="img/ui_gem.png" alt="" aria-hidden="true">골라서 데려오기 (보석 30)</button>
+    <div class="pickGrid" id="pickGrid" hidden></div>
   </section>
 
   <!-- ─── 치장 ───────────────────────────────────── -->
@@ -252,11 +254,11 @@
   </div>
 </div>
 
-<script src="chars.js?v=0.2.06"></script>
-<script src="games.js?v=0.2.06"></script>
-<script src="app.js?v=0.2.06"></script>
-<script src="config.js?v=0.2.06"></script>
-<script src="app-info.js?v=0.2.06"></script>
+<script src="chars.js?v=0.2.07"></script>
+<script src="games.js?v=0.2.07"></script>
+<script src="app.js?v=0.2.07"></script>
+<script src="config.js?v=0.2.07"></script>
+<script src="app-info.js?v=0.2.07"></script>
 
 
 
