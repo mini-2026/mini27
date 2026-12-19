@@ -1891,11 +1891,11 @@ function paintFx(ctx, id, t){
       a = 0.16 + 0.14*Math.sin(t*2 + i*1.3);
     } else {                                  /* pulse — 발밑 마법진 */
       x = 0; y = 17;
-      a = Math.max(0, 1 - ph);
+      a = 0.45;
     }
     ctx.globalAlpha = Math.max(0, Math.min(1, a));
     var sz = f.size;
-    if (f.mode === "pulse") sz = f.size * (0.4 + ph*1.1);
+    if (f.mode === "pulse") sz = f.size * (0.6 + i*0.3);   /* 고정된 고리 (퍼지는 움직임 없음) */
     if (f.mode === "halo")  sz = f.size * (1 + i*0.34);
     fxShape(ctx, f.shape, x, y, sz, f.col);
   }
