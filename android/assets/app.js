@@ -1069,7 +1069,7 @@ function stopGame(){ if (raf){ cancelAnimationFrame(raf); raf = 0; } G = null; p
 var paused = false;
 function setPause(v){
   paused = v;
-  var pb = $("#btnPause"); pb.setAttribute("aria-label", v ? "이어서 하기" : "일시정지");
+  var pb = $("#btnPause"); pb.setAttribute("aria-label", v ? "계속하기" : "일시정지");
   var pi = pb.querySelector("img"); if (pi) pi.src = v ? "img/ui_play.png" : "img/ui_pause.png"; else pb.textContent = v ? "이어서 하기" : "일시정지";
   $("#pauseMenu").hidden = !v;
   if (!v) last = 0;
