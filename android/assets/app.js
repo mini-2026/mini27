@@ -666,7 +666,7 @@ $("#btnGacha").addEventListener("click", function(){ doGacha(1); });
 $("#btnGacha10").addEventListener("click", function(){ doGacha(10); });
 /* 보석 30으로 아직 없는 친구를 골라 데려온다 */
 var PICK_GEM = 30;
-function renderPick(){
+function renderFriendPick(){
   var host = $("#pickGrid"); host.innerHTML = "";
   var left = Chars.CHARS.filter(function(c){ return !S.owned[c.id]; });
   if (!left.length){ host.innerHTML = '<p class="pickNone">모든 친구를 모았어요</p>'; return; }
@@ -689,11 +689,11 @@ function pickChar(c){
     S.gems -= PICK_GEM; S.owned[c.id] = true; S.cos[c.id] = freshCos(); lvOf(c.id);
     gachaLast = c; Chars.paint($("#gachaChar"), c, freshCos(), { scale:1.35 });
     $("#gachaMsg").textContent = c.rar.name + " " + c.n + " — 새 친구!";
-    save(); refreshAll(); checkAch(); renderPick();
+    save(); refreshAll(); checkAch(); renderFriendPick();
   });
 }
 $("#btnPick").addEventListener("click", function(){
-  var g = $("#pickGrid"); g.hidden = !g.hidden; if (!g.hidden) renderPick();
+  var g = $("#pickGrid"); g.hidden = !g.hidden; if (!g.hidden) renderFriendPick();
 });
 
 /* ───────── 치장 ───────── */
