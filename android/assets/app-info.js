@@ -67,6 +67,26 @@
     var NS = "http://www.w3.org/2000/svg", sv = document.createElementNS(NS, "svg"); sv.setAttribute("viewBox", "0 0 24 24"); sv.setAttribute("aria-hidden", "true");
     ["M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4", "M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"].forEach(function(d){ var pa = document.createElementNS(NS, "path"); pa.setAttribute("d", d); sv.appendChild(pa); });
     cb.appendChild(sv); cbb = cb; row.appendChild(cb); c1.appendChild(row); box.appendChild(c1);
+    // 화면: 밝기·글자 크기 (모든 게임 같은 칸, 백업 아래, 12/21)
+    var GV = window.APP_VIEW;
+    if (GV) {
+      var cv = mk('div', 'ai-card'); cv.id = 'vw'; box.appendChild(cv);
+      var paintV = function () {
+        cv.textContent = ''; cv.appendChild(mk('p', 'ai-t', '화면'));
+        var cur = GV.get();
+        GV.rows.forEach(function (rw) {
+          var r = mk('div', 'vrow'); r.appendChild(mk('span', null, rw[1]));
+          rw[2].forEach(function (o) {
+            var on = String(cur[rw[0]]) === String(o[0]), b = mk('button', 'vc', o[1]); b.type = 'button';
+            b.setAttribute('aria-pressed', String(on)); b.setAttribute('data-vk', rw[0]); b.setAttribute('data-vv', String(o[0]));
+            b.onclick = function () { GV.set(rw[0], String(o[0])); paintV(); };
+            r.appendChild(b);
+          });
+          cv.appendChild(r);
+        });
+      };
+      paintV();
+    }
     var c3 = mk("div", "ai-card"); c3.appendChild(mk("p", "ai-t", "업데이트 내용"));
     NOTES.forEach(function(r){
       var s = mk("div", "note");
@@ -95,4 +115,33 @@
     check();
   });
   window.MiniInfo = { close:close, isOpen:function(){ return !!lay; }, version:VERSION };
+})();
+
+/* ── 화면: 밝기(보통·조금 어둡게)·글자 크기 (게임 공통, 이 기기에만 저장, 12/21). 게임 그림 색은 그대로 ── */
+(function () {
+  var K = 'view:' + ((window.APP_INFO && window.APP_INFO.repo) || 'game');
+  var v = { dim: 0, size: 1 }, orig = null;
+  try { var o = JSON.parse(localStorage.getItem(K) || '{}'); if (o && o.dim === 1) v.dim = 1; if (o && [1, 1.1, 1.2].indexOf(o.size) >= 0) v.size = o.size; } catch (e) { /* 무시 */ }
+  function scan() {
+    orig = [];
+    var walk = function (rules) { for (var i = 0; i < rules.length; i++) { var r = rules[i]; if (r.cssRules && !r.style) walk(r.cssRules); else if (r.style && /px$/.test(r.style.fontSize || '')) orig.push([r.style, parseFloat(r.style.fontSize)]); } };
+    for (var i = 0; i < document.styleSheets.length; i++) { try { walk(document.styleSheets[i].cssRules || []); } catch (e) { /* 다른 출처 */ } }
+  }
+  function apply() {
+    if (!orig) scan();
+    orig.forEach(function (o) { o[0].fontSize = (Math.round(o[1] * v.size * 10) / 10) + 'px'; });
+    var d = document.getElementById('view-dim');
+    if (v.dim && !d && document.body) { d = document.createElement('div'); d.id = 'view-dim'; d.setAttribute('aria-hidden', 'true'); var s = d.style; s.position = 'fixed'; s.left = s.top = '0'; s.right = s.bottom = '0'; s.background = 'rgba(0,0,0,.28)'; s.pointerEvents = 'none'; s.zIndex = '2147483000'; document.body.appendChild(d); }
+    if (!v.dim && d) d.parentNode.removeChild(d);
+    try { window.dispatchEvent(new Event('resize')); } catch (e) { /* 무시 */ }
+  }
+  window.APP_VIEW = {
+    rows: [['dim', '밝기', [[0, '보통'], [1, '조금 어둡게']]], ['size', '글자 크기', [[1, '보통'], [1.1, '크게'], [1.2, '아주 크게']]]],
+    get: function () { return { dim: v.dim, size: v.size }; },
+    set: function (k, x) {
+      if (k === 'dim' && (x === '0' || x === '1')) v.dim = +x; else if (k === 'size' && [1, 1.1, 1.2].indexOf(+x) >= 0) v.size = +x; else return;
+      apply(); try { localStorage.setItem(K, JSON.stringify(v)); } catch (e) { /* 무시 */ }
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
 })();
