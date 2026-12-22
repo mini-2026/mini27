@@ -2326,7 +2326,7 @@ function drawChar(ctx, c, cos, o){
     /* 도감의 '아직 못 만난 친구' 칸. 실루엣도 본체와 같은 벡터로 그려야
        자물쇠를 풀었을 때 모양이 그대로 이어진다. */
     var sim = sprOf(c);
-    if (sim){ ctx.filter = "grayscale(1) brightness(0) invert(.78)"; drawSpr(ctx, sim, 1); ctx.filter = "none"; ctx.restore(); return; }
+    if (sim){ ctx.filter = "brightness(0) invert(.38)"; drawSpr(ctx, sim, 1); ctx.filter = "none"; ctx.restore(); return; }
     MONO = { f:"#C9C2B8", s:"#A79E93" };
     try { drawBody(ctx, greyOf(c), 1.0); }   /* 1.0초 = 깜빡임 주기 밖, 눈은 뜬 채 */
     finally { MONO = null; }
@@ -2715,7 +2715,7 @@ function paintStage(el, c, cos, opt){
   var s = (opt.scale || 1) * Math.min(W, H*0.8) / 92;
   var pw = Math.round(W*0.44), phh = mini ? 6 : 12;
   var px0 = Math.round(cx - pw/2), py0 = Math.round(podY);
-  if (scene){
+  if (scene || opt.silhouette){   /* 잠긴 친구는 받침대 없이 그림자만 또렷하게 */
     ctx.fillStyle = "rgba(58,46,40,.22)";
     ctx.beginPath(); ctx.ellipse(cx, py0+4, pw*0.42, 9, 0, 0, Math.PI*2); ctx.fill();
   } else {
