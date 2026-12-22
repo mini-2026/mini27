@@ -627,18 +627,18 @@ function renderGacha(){
     return '<span style="background:'+r.color+'">'+r.name+' '+r.odds+'%</span>';
   }).join("");
   if (gachaLast) Chars.paint($("#gachaChar"), gachaLast, freshCos(), { scale:1.35 });
-  else gachaImg("close");
+  else { gachaImg("idle"); if (!GCI.out){ GCI.out = new Image(); GCI.out.src = "img/gm_out.webp"; } }   /* 나오는 그림도 미리 받아 둔다 */
 }
 var gachaLast = null, GCI = {};
 function gachaImg(k){
   var cv = $("#gachaChar"), im = GCI[k];
-  if (!im){ im = GCI[k] = new Image(); im.onload = function(){ if (!gachaLast || k === "open") gachaImg(k); }; im.src = "img/gc_" + k + ".png"; }
+  if (!im){ im = GCI[k] = new Image(); im.onload = function(){ if (!gachaLast || k === "out") gachaImg(k); }; im.src = "img/gm_" + k + ".webp"; }
   if (!im.complete || !im.naturalWidth) return;
   if (cv._lw === undefined){ cv._lw = cv.width; cv._lh = cv.height; }
   var x = cv.getContext("2d"), W = cv._lw, H = cv._lh, dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (cv._dpr !== dpr){ cv._dpr = dpr; cv.width = W*dpr; cv.height = H*dpr; }
   x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,W,H); x.imageSmoothingEnabled = true;
-  var s = W*0.62 / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth*s, h = im.naturalHeight*s;
+  var s = W*0.98 / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth*s, h = im.naturalHeight*s;
   x.drawImage(im, (W-w)/2, (H-h)/2, w, h);
 }
 function doGacha(times){
@@ -654,11 +654,17 @@ function doGacha(times){
     else { S.gems += 5; }
   }
   var show = got.reduce(function(a,b){ return order[b.r] >= order[a.r] ? b : a; }, got[0]);
-  gachaLast = show; gachaImg("open");
-  setTimeout(function(){ if (gachaLast === show) Chars.paint($("#gachaChar"), show, freshCos(), { scale:1.35 }); }, 450);
-  $("#gachaMsg").textContent = times === 10
+  gachaLast = show; gachaImg("out");
+  var msg = times === 10
     ? ("10번 뽑기 완료! 새 친구 " + news + "명 · 최고 " + Chars.RARITY[bestR].name)
     : (show.rar.name + " " + show.n + (news ? " — 새 친구!" : " · 중복이라 보석 +5"));
+  /* 캡슐이 먼저 나오고, 누구인지는 친구가 보일 때 같이 알려 준다 */
+  $("#gachaMsg").textContent = "캡슐이 나왔어요!";
+  setTimeout(function(){
+    if (gachaLast !== show) return;
+    Chars.paint($("#gachaChar"), show, freshCos(), { scale:1.35 });
+    $("#gachaMsg").textContent = msg;
+  }, 700);
   Snd.get();
   save(); refreshAll(); checkAch();
 }
