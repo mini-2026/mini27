@@ -15,7 +15,7 @@ var OUT = "#4a3a2e";
 var GIMG = {};
 (function(){ if (typeof Image === "undefined") return;
   ["cookie","gem","f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_slime","m_bat","m_sprout","m_frog","m_boss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","t_tree","t_pine","t_cactus"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".png"; GIMG[k] = i; });
-  ["snow","night","desert","meadow","space"].forEach(function(k){ var i = new Image(); i.src = "img/fl_"+k+".webp"; GIMG["fl_"+k] = i; });
+  ["snow","night","desert","meadow","space"].forEach(function(k){ ["fl_","wl_"].forEach(function(p){ var i = new Image(); i.src = "img/"+p+k+".webp"; GIMG[p+k] = i; }); });
   ["meadow","desert","snow","night","lava","space","bush"].forEach(function(k){ var i = new Image(); i.src = "img/gr_"+k+".webp"; GIMG["gr_"+k] = i; });
   ["meadow","sky","dusk","space","night","snow","desert","mint","cave","lava","gold","abyss"].forEach(function(k){ var i = new Image(); i.src = "img/bg_"+k+".webp"; GIMG["bg_"+k] = i; }); })();
 /* 그림 그리기 — dBox: (x,y) 가운데, 긴 변을 s에 맞춤 / dFoot: 발이 (x,y), 높이 h */
@@ -525,7 +525,13 @@ function makeDalyeo(char){
   /* 쿠키 — 색은 단계가 정한다.
      예전엔 무작위 파스텔 5색을 돌려 써서, 초원에도 우주에도 같은 분홍·하늘색이 박혔다.
      벽이 배경과 따로 노는 게 '촌스럽다'의 큰 몫이었다. */
+  var WALL = "";   /* 지금 단계의 벽 그림: 덤불·바위·눈덩이·버섯·소행성 */
   function cookie(ctx,x,y,r,seed,pal){
+    var wi = gimg(WALL);
+    if (wi){
+      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); if (seed % 2) ctx.scale(-1, 1);
+      ctx.drawImage(wi, -r*1.2, -r*1.2, r*2.4, r*2.4); ctx.restore(); return;
+    }
     var ci = gimg("cookie");
     if (ci){
       ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(ci, x-r*1.1, y-r*1.1, r*2.2, r*2.2);
@@ -638,6 +644,7 @@ function makeDalyeo(char){
     tg.addColorStop(.78, bg.a); tg.addColorStop(1, bg.b);
     ctx.fillStyle = tg; ctx.fillRect(0, top, CW, hgt);
     var FLK = { "초원":"meadow", "사막":"desert", "눈밭":"snow", "밤숲":"night", "우주":"space" };
+    WALL = "wl_" + FLK[deco];
     var flm = gimg("fl_" + FLK[deco]);
     if (flm){
       if (!g.flPat || g.flPatK !== deco){ g.flPat = ctx.createPattern(flm, "repeat"); g.flPatK = deco; }
@@ -2329,7 +2336,7 @@ global.Games = {
       guide:{ click:"터치 = 점프", goal:"달려오는 친구를 뛰어넘어요. 친구를 밟으면 한 번 더 높이 뛰어요.",
         steps:stNames(NN.stages), tip:"높은 울타리는 그냥 점프로는 못 넘어요. 앞의 초록 발판을 먼저 밟으세요." } },
     { key:DD.key, name:DD.name, color:DD.color, desc:DD.desc, hint:DD.hint, make:makeDalyeo,  diff:3, reward:"+300",
-      guide:{ click:"터치하면 방향이 바뀌어요", goal:"자동으로 달리는 동안 쿠키 벽의 구멍으로 빠져나가요. 단계가 오르면 화면이 통째로 90도씩 돌아가서, 같은 터치가 다른 방향이 돼요.",
+      guide:{ click:"터치하면 방향이 바뀌어요", goal:"자동으로 달리는 동안 벽의 구멍으로 빠져나가요. 단계가 오르면 화면이 통째로 90도씩 돌아가서, 같은 터치가 다른 방향이 돼요.",
         steps:stNames(DD.stages), tip:"화면이 돌면 손이 아니라 눈을 믿어요. 캐릭터가 가는 쪽이 항상 '앞'이에요." } }
   ],
   util:{ rr:rr, fs:fs, circ:circ, starPath:starPath, ctext:ctext, img:gimg, dBox:dBox }
