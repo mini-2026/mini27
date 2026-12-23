@@ -12,6 +12,27 @@ var U = Games.util;
 var $  = function(s){ return document.querySelector(s); };
 var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
+/* 화면에 글을 넣을 때 쓰는 함수 — innerHTML을 직접 쓰지 않고,
+   script·onclick 같은 위험한 것은 걸러 낸 뒤에 넣어요 (값이 숫자·고정 문구여도 한 겹 더 막아 둠) */
+var SAFE_OUT = ["script","style","iframe","object","embed","link","meta","base","form"].join(",");
+function safeNodes(h){
+  var body = new DOMParser().parseFromString("<body>" + h, "text/html").body;
+  Array.prototype.forEach.call(body.querySelectorAll(SAFE_OUT), function(n){ n.remove(); });
+  Array.prototype.forEach.call(body.querySelectorAll("*"), function(n){
+    Array.prototype.slice.call(n.attributes).forEach(function(a){
+      var k = a.name.toLowerCase();
+      if (k.indexOf("on") === 0 || ((k === "src" || k === "href" || k === "xlink:href") && /^\s*(javascript|vbscript|data:text)/i.test(a.value))) n.removeAttribute(a.name);
+    });
+  });
+  return Array.prototype.slice.call(body.childNodes);
+}
+function setHTML(el, h){
+  if (!el) return;
+  var ns = Array.isArray(h) ? h.map(function(n){ return n.cloneNode(true); }) : safeNodes(h == null ? "" : String(h));
+  el.replaceChildren.apply(el, ns);
+}
+
+
 /* ───────── 상태 ───────── */
 function freshCos(){ return Chars.freshCos(); }
 /* 옛 세이브에는 손·효과 슬롯이 없다. 열어줄 때 채운다. */
@@ -547,7 +568,7 @@ function renderLobby(){
   var c = activeChar(), L = lvOf(c.id);
   $("#heroCharName").textContent = c.n;
   var r = $("#heroCharRar"); r.textContent = c.rar.name; r.style.background = c.rar.color; r.style.color = rarInk(c.r);
-  $("#heroStars").innerHTML = starsHTML(STAR_BY_R[c.r]);
+  setHTML($("#heroStars"), starsHTML(STAR_BY_R[c.r]));
   var need = expNeed(L.lv);
   $("#heroExp").style.width = Math.round(Math.min(1, L.exp/need)*100) + "%";
   $("#heroExpTxt").textContent = "Lv." + L.lv + " · " + L.exp + " / " + need;
@@ -569,20 +590,19 @@ function stageTick(){
 
 /* ───────── 게임 선택 ───────── */
 function renderPick(){
-  var host = $("#gameList"); host.innerHTML = "";
+  var host = $("#gameList"); setHTML(host, "");
   Games.list.forEach(function(gm, i){
     var b = document.createElement("button");
     b.className = "gameCard";
-    b.innerHTML =
-      '<div class="no" style="background:'+gm.color+'"><img src="img/g_'+gm.key+'.png" alt="" aria-hidden="true"></div>' +
+    setHTML(b, '<div class="no" style="background:'+gm.color+'"><img src="img/g_'+gm.key+'.png" alt="" aria-hidden="true"></div>' +
       '<div class="gm"><strong></strong><span></span>' +
         '<div class="meta2"><span class="diff">'+starsHTML(gm.diff).replace(/star"/g,'star" style="width:12px;height:12px"')+'</span>' +
         '<span class="rw"><i class="ic coin"></i>'+coinDiv(gm.key)+'점마다 코인 1개</span></div></div>' +
-      '<div class="best"></div>';
+      '<div class="best"></div>');
     var gi = b.querySelector(".no img"); gi.onerror = function(){ gi.replaceWith(document.createTextNode("0" + (i+1))); };
     b.querySelector("strong").textContent = gm.name;
     b.querySelector("span").textContent = gm.desc;
-    b.querySelector(".best").innerHTML = medalImg(medalOf(gm.key)) + "<span></span>";
+    setHTML(b.querySelector(".best"), medalImg(medalOf(gm.key)) + "<span></span>");
     b.querySelector(".best span").textContent = "최고 " + (S.best[gm.key]||0).toLocaleString();
     b.addEventListener("click", function(){ startGame(gm.key); });
     host.appendChild(b);
@@ -592,14 +612,14 @@ function renderPick(){
 /* ───────── 도감 ───────── */
 var dexFilter = "all", dexQuery = "";
 function renderDex(){
-  $("#dexTabs").innerHTML = [["all","전체"],["N","일반"],["R","희귀"],["E","에픽"],["L","전설"]].map(function(t){
+  setHTML($("#dexTabs"), [["all","전체"],["N","일반"],["R","희귀"],["E","에픽"],["L","전설"]].map(function(t){
     return '<button data-f="'+t[0]+'" aria-pressed="'+(t[0]===dexFilter)+'">'+t[1]+'</button>';
-  }).join("");
+  }).join(""));
   $$("#dexTabs button").forEach(function(b){
     b.addEventListener("click", function(){ dexFilter = b.dataset.f; renderDex(); });
   });
 
-  var host = $("#dex"); host.innerHTML = "";
+  var host = $("#dex"); setHTML(host, "");
   var shown = 0;
   Chars.CHARS.forEach(function(c){
     var have = !!S.owned[c.id];
@@ -610,13 +630,12 @@ function renderDex(){
     var L = lvOf(c.id);
     var cell = document.createElement("button");
     cell.className = "dexCell r-" + c.r + (have ? "" : " locked") + (S.active===c.id ? " on" : "");
-    cell.innerHTML =
-      (have ? '<div class="dexLv">Lv.'+L.lv+'</div>' : '') +
+    setHTML(cell, (have ? '<div class="dexLv">Lv.'+L.lv+'</div>' : '') +
       (S.active===c.id ? '<div class="dexUse">사용 중</div>' : '') +
       '<canvas width="96" height="84"></canvas>' +
       '<div class="dexName"></div>' +
       '<div class="dexStars">'+(have ? starsHTML(STAR_BY_R[c.r]) : '')+'</div>' +
-      '<div class="dexRar"></div>';
+      '<div class="dexRar"></div>');
     cell.querySelector(".dexName").textContent = have ? c.n : "???";
     cell.querySelector(".dexRar").textContent = c.rar.name;
     Chars.paintStage(cell.querySelector("canvas"), c, have && S.cos[c.id] ? S.cos[c.id] : freshCos(),
@@ -627,7 +646,7 @@ function renderDex(){
     });
     host.appendChild(cell);
   });
-  if (!shown) host.innerHTML = '<p class="note" style="grid-column:1/-1">해당하는 캐릭터가 없어요.</p>';
+  if (!shown) setHTML(host, '<p class="note" style="grid-column:1/-1">해당하는 캐릭터가 없어요.</p>');
   $("#dexCount").textContent = ownedCount() + " / " + Chars.CHARS.length;
 }
 $("#dexSearch").addEventListener("input", function(e){ dexQuery = e.target.value.trim(); renderDex(); });
@@ -641,7 +660,7 @@ function renderDetail(){
   $("#detStage").className = "detStage r-" + c.r;
   $("#detRar").textContent = c.rar.name;
   $("#detLvTxt").textContent = "Lv." + L.lv;
-  $("#detStars").innerHTML = starsHTML(STAR_BY_R[c.r]);
+  setHTML($("#detStars"), starsHTML(STAR_BY_R[c.r]));
   var need = expNeed(L.lv);
   $("#detExp").style.width = Math.round(Math.min(1, L.exp/need)*100) + "%";
   $("#detExpTxt").textContent = "경험치 " + L.exp + " / " + need;
@@ -654,13 +673,13 @@ function renderDetail(){
     ["레벨",      "Lv." + L.lv,             L.lv/20],
     ["등급",      c.rar.name,               {N:.25,R:.5,E:.75,L:1}[c.r]]
   ];
-  $("#detStats").innerHTML = rows.map(function(x){
+  setHTML($("#detStats"), rows.map(function(x){
     return '<div class="stat"><span class="lb">'+x[0]+'</span>' +
       '<span class="bar"><i style="width:'+Math.round(Math.max(.08,Math.min(1,x[2]))*100)+'%"></i></span>' +
       '<span class="vl">'+x[1]+'</span></div>';
-  }).join("") + '<p class="statNote">이동 속도는 무찔무찔·받아받아에 적용돼요</p>';
+  }).join("") + '<p class="statNote">이동 속도는 무찔무찔·받아받아에 적용돼요</p>');
   var ab = Chars.abil(c.id);
-  $("#detAbil").innerHTML = '<b>'+ab.t+'</b><span>'+ab.d+'</span>';
+  setHTML($("#detAbil"), '<b>'+ab.t+'</b><span>'+ab.d+'</span>');
   var btn = $("#btnEquipChar");
   btn.disabled = (S.active === c.id);
   btn.textContent = (S.active === c.id) ? "지금 플레이 중" : "이 친구로 플레이";
@@ -675,10 +694,10 @@ $("#btnToCostume").addEventListener("click", function(){ go("costume"); });
 
 /* ───────── 뽑기 ───────── */
 function renderGacha(){
-  $("#odds").innerHTML = Object.keys(Chars.RARITY).map(function(k){
+  setHTML($("#odds"), Object.keys(Chars.RARITY).map(function(k){
     var r = Chars.RARITY[k];
     return '<span style="background:'+r.color+';color:'+rarInk(k)+'">'+r.name+' '+r.odds+'%</span>';
-  }).join("");
+  }).join(""));
   if (gachaLast) Chars.paint($("#gachaChar"), gachaLast, freshCos(), { scale:1.35 });
   else { gachaImg("idle"); if (!GCI.out){ GCI.out = new Image(); GCI.out.src = "img/gm_out.webp"; } }   /* 나오는 그림도 미리 받아 둔다 */
 }
@@ -733,13 +752,13 @@ $("#btnGacha10").addEventListener("click", function(){ doGacha(10); });
 /* 보석 30으로 아직 없는 친구를 골라 데려온다 */
 var PICK_GEM = 30;
 function renderFriendPick(){
-  var host = $("#pickGrid"); host.innerHTML = "";
+  var host = $("#pickGrid"); setHTML(host, "");
   var left = Chars.CHARS.filter(function(c){ return !S.owned[c.id]; });
-  if (!left.length){ host.innerHTML = '<p class="pickNone">모든 친구를 모았어요</p>'; return; }
+  if (!left.length){ setHTML(host, '<p class="pickNone">모든 친구를 모았어요</p>'); return; }
   left.forEach(function(c){
     var b = document.createElement("button");
     b.className = "pickCell"; b.type = "button";
-    b.innerHTML = '<canvas width="64" height="64"></canvas><span></span>';
+    setHTML(b, '<canvas width="64" height="64"></canvas><span></span>');
     b.querySelector("span").textContent = c.n;
     b.setAttribute("aria-label", c.n + " 데려오기");
     Chars.paint(b.querySelector("canvas"), c, freshCos(), { scale:0.9 });
@@ -770,23 +789,23 @@ function renderCostume(){
   var mine = S.cos[c.id] = fixCos(S.cos[c.id]);
   Chars.paint($("#costumeChar"), c, mine, { scale:1.5 });
 
-  $("#cosTabs").innerHTML = Chars.SLOTS.map(function(s){
+  setHTML($("#cosTabs"), Chars.SLOTS.map(function(s){
     return '<button data-slot="'+s.key+'" aria-pressed="'+(s.key===cosSlot)+'">'+s.name+'</button>';
-  }).join("");
+  }).join(""));
   $$("#cosTabs button").forEach(function(b){
     b.addEventListener("click", function(){ cosSlot = b.dataset.slot; renderCostume(); });
   });
 
-  var host = $("#cosGrid"); host.innerHTML = "";
+  var host = $("#cosGrid"); setHTML(host, "");
   Chars.COSTUMES[cosSlot].forEach(function(item){
     var key = cosSlot + ":" + item.id;
     var owned = item.p === 0 || !!S.bought[key];
     var on = mine[cosSlot] === item.id;
     var cell = document.createElement("button");
     cell.className = "cosCell" + (on ? " on" : "") + (owned ? "" : " locked");
-    cell.innerHTML = '<canvas width="62" height="62"></canvas><div class="nm"></div>' +
+    setHTML(cell, '<canvas width="62" height="62"></canvas><div class="nm"></div>' +
       (owned ? '<div class="pr">'+(on?"착용 중":"보유")+'</div>'
-             : '<div class="pr">'+priceHTML(item)+'</div>');
+             : '<div class="pr">'+priceHTML(item)+'</div>'));
     cell.querySelector(".nm").textContent = item.n;
     Chars.paintCostume(cell.querySelector("canvas"), cosSlot, item.id);
     cell.addEventListener("click", function(){
@@ -842,12 +861,12 @@ function buy(item, key){
     });
 }
 function renderShop(){
-  var host = $("#shopGrid"); host.innerHTML = "";
+  var host = $("#shopGrid"); setHTML(host, "");
   var g = document.createElement("button");
   g.className = "shopRow";
-  g.innerHTML = '<img class="shopIco" src="img/gc_close.png" alt="" aria-hidden="true">' +
+  setHTML(g, '<img class="shopIco" src="img/gc_close.png" alt="" aria-hidden="true">' +
     '<div class="sm"><strong>캐릭터 뽑기</strong><span>12간지 친구를 뽑아요 · 중복은 보석 +5</span></div>' +
-    '<div class="price"><i class="ic coin"></i>300</div>';
+    '<div class="price"><i class="ic coin"></i>300</div>');
   g.addEventListener("click", function(){ go("gacha"); });
   host.appendChild(g);
 
@@ -859,9 +878,9 @@ function renderShop(){
       var owned = !!S.bought[key];
       var row = document.createElement("button");
       row.className = "shopRow" + (owned ? " owned" : "");
-      row.innerHTML = '<canvas width="50" height="50"></canvas>' +
+      setHTML(row, '<canvas width="50" height="50"></canvas>' +
         '<div class="sm"><strong></strong><span>'+slot.name+' 치장'+(item.gem?' · 보석 전용':'')+'</span></div>' +
-        '<div class="price">' + (owned ? "보유 중" : priceHTML(item)) + '</div>';
+        '<div class="price">' + (owned ? "보유 중" : priceHTML(item)) + '</div>');
       row.querySelector("strong").textContent = item.n;
       Chars.paintCostume(row.querySelector("canvas"), slot.key, item.id);
       row.addEventListener("click", function(){
@@ -945,23 +964,23 @@ function checkAch(){
 var misTab = "daily";
 function renderMissions(){
   ensureMissions(); checkAch();          /* 새로 생긴 업적 단계를 이미 채웠으면 여기서 바로 받는다 */
-  $("#misTabs").innerHTML = [["daily","일일 미션"],["ach","업적"]].map(function(t){
+  setHTML($("#misTabs"), [["daily","일일 미션"],["ach","업적"]].map(function(t){
     return '<button data-m="'+t[0]+'" aria-pressed="'+(t[0]===misTab)+'">'+t[1]+'</button>';
-  }).join("");
+  }).join(""));
   $$("#misTabs button").forEach(function(b){
     b.addEventListener("click", function(){ misTab = b.dataset.m; renderMissions(); });
   });
-  var host = $("#missionList"); host.innerHTML = "";
+  var host = $("#missionList"); setHTML(host, "");
 
   if (misTab === "daily"){
     S.missions.items.forEach(function(m){
       var pct = Math.round(Math.min(1, m.prog/m.target)*100);
       var el = document.createElement("div");
       el.className = "mission" + (m.done ? " done" : "");
-      el.innerHTML = '<div class="mbadge'+(m.done?" ok":"")+'"><img src="img/ui_mis.png" alt="" aria-hidden="true"></div>' +
+      setHTML(el, '<div class="mbadge'+(m.done?" ok":"")+'"><img src="img/ui_mis.png" alt="" aria-hidden="true"></div>' +
         '<div class="mi"><div class="mt"></div><div class="mbar"><i style="width:'+pct+'%"></i></div>' +
         '<div class="mp">'+Math.min(m.prog,m.target)+' / '+m.target+'</div></div>' +
-        '<div class="reward">'+(m.done?"완료":'<i class="ic coin"></i>+'+m.reward)+'</div>';
+        '<div class="reward">'+(m.done?"완료":'<i class="ic coin"></i>+'+m.reward)+'</div>');
       el.querySelector(".mt").textContent = m.t;
       host.appendChild(el);
     });
@@ -972,9 +991,9 @@ function renderMissions(){
       var all = k === g.s.length, x = g.s[all ? k-1 : k], v = Math.min(g.val(), x[1]);
       var el = document.createElement("div");
       el.className = "mission" + (all ? " done" : "") + (k ? " some" : "");
-      el.innerHTML = '<div class="mbadge"><img src="img/md_1.png" alt="" aria-hidden="true"></div>' +
+      setHTML(el, '<div class="mbadge"><img src="img/md_1.png" alt="" aria-hidden="true"></div>' +
         '<div class="mi"><div class="mt"></div><div class="mbar"><i style="width:'+Math.round((all ? 1 : v/x[1])*100)+'%"></i></div><div class="mp"></div></div>' +
-        '<div class="reward">'+(all?"모두 달성":'<i class="ic gem"></i>+'+x[2])+'</div>';
+        '<div class="reward">'+(all?"모두 달성":'<i class="ic gem"></i>+'+x[2])+'</div>');
       el.querySelector(".mt").textContent = g.t + (g.s.length > 1 ? " " + (all ? k : k+1) + "/" + g.s.length : "");
       el.querySelector(".mp").textContent = g.d + " " + (all ? x[1] : v).toLocaleString() + " / " + x[1].toLocaleString() + g.u;
       host.appendChild(el);
@@ -993,14 +1012,14 @@ function myBest(tab){
 }
 function renderRank(){
   /* 내 기록 표 — 게임별 최고 점수와 합계 */
-  $("#rankTabs").innerHTML = ""; $("#myRank").hidden = true;
-  var host = $("#rankList"); host.innerHTML = "";
+  setHTML($("#rankTabs"), ""); $("#myRank").hidden = true;
+  var host = $("#rankList"); setHTML(host, "");
   Games.list.forEach(function(gm){
     var el = document.createElement("div");
     el.className = "rankRow";
-    el.innerHTML = '<div class="rn"></div><div class="rs"></div>';
+    setHTML(el, '<div class="rn"></div><div class="rs"></div>');
     var mn = medalOf(gm.key), nx = MEDAL[gm.key][mn];
-    el.querySelector(".rn").innerHTML = medalImg(mn) + '<span></span><small></small>';
+    setHTML(el.querySelector(".rn"), medalImg(mn) + '<span></span><small></small>');
     el.querySelector(".rn span").textContent = gm.name;
     el.querySelector(".rn small").textContent = nx ? MEDAL_NM[mn+1] + "메달 " + nx.toLocaleString() + "점" : "금메달 달성";
     el.querySelector(".rs").textContent = (S.best[gm.key]|0).toLocaleString();
@@ -1008,7 +1027,7 @@ function renderRank(){
   });
   var tot = document.createElement("div");
   tot.className = "rankRow me";
-  tot.innerHTML = '<div class="rn">합계</div><div class="rs"></div>';
+  setHTML(tot, '<div class="rn">합계</div><div class="rs"></div>');
   tot.querySelector(".rs").textContent = myBest("total").toLocaleString();
   host.appendChild(tot);
   $("#rankNote").textContent = "플레이 " + S.stats.plays.toLocaleString() + "판 · 최고 콤보 " + S.stats.bestCombo.toLocaleString();
@@ -1019,14 +1038,13 @@ function renderRank(){
    클릭의 뜻 · 목표 · 단계 흐름 · 요령을 한 장에 적어 둔다. */
 var guideOpen = "";
 function renderGuide(){
-  var host = $("#guideList"); host.innerHTML = "";
+  var host = $("#guideList"); setHTML(host, "");
   Games.list.forEach(function(gm){
     var gd = gm.guide || {};
     var open = guideOpen === gm.key;
     var card = document.createElement("div");
     card.className = "guideCard" + (open ? " open" : "");
-    card.innerHTML =
-      '<button class="gHead"><span class="gDot"></span>' +
+    setHTML(card, '<button class="gHead"><span class="gDot"></span>' +
         '<span class="gName"></span>' +
         '<span class="gClick"></span>' +
         '<span class="gArrow">' + (open ? "▴" : "▾") + '</span></button>' +
@@ -1034,8 +1052,8 @@ function renderGuide(){
         '<p class="gGoal"></p>' +
         '<ol class="gSteps"></ol>' +
         '<p class="gTip"></p>' +
-      '</div>';
-    card.querySelector(".gDot").innerHTML = '<img src="img/g_'+gm.key+'.png" alt="" aria-hidden="true">';
+      '</div>');
+    setHTML(card.querySelector(".gDot"), '<img src="img/g_'+gm.key+'.png" alt="" aria-hidden="true">');
     card.querySelector(".gName").textContent = gm.name;
     card.querySelector(".gClick").textContent = gd.click || gm.hint;
     card.querySelector(".gGoal").textContent = gd.goal || gm.desc;
@@ -1392,16 +1410,15 @@ function finish(){
   if (md > medal0) bag.unshift(MEDAL_NM[md] + "메달을 땄어요!");
   if (nx) bag.push(MEDAL_NM[md+1] + "메달까지 " + (nx - S.best[g.key]).toLocaleString() + "점");
   if (g.endless) bag.push("무한 모드는 기록용이라 코인은 5단계까지만 받아요");
-  gotEl.innerHTML = ""; gotEl.hidden = !bag.length;
+  setHTML(gotEl, ""); gotEl.hidden = !bag.length;
   bag.forEach(function(m){ var x = document.createElement("span"); x.textContent = m; gotEl.appendChild(x); });
 
   $("#resultTitle").textContent = isBest ? "신기록!" : "게임 종료";
   $("#resScore").textContent = score.toLocaleString();
   Chars.paint($("#resultChar"), c, activeCos(), { scale:1.2 });
-  $("#resRewards").innerHTML =
-    '<div class="rw2"><i class="ic coin"></i><b>+'+coins.toLocaleString()+'</b><span>코인</span></div>' +
+  setHTML($("#resRewards"), '<div class="rw2"><i class="ic coin"></i><b>+'+coins.toLocaleString()+'</b><span>코인</span></div>' +
     '<div class="rw2"><i class="exp"></i><b>+'+exp.toLocaleString()+'</b><span>경험치</span></div>' +
-    '<div class="rw2"><i class="ic gem"></i><b>+'+gems+'</b><span>보석</span></div>';
+    '<div class="rw2"><i class="ic gem"></i><b>+'+gems+'</b><span>보석</span></div>');
   /* 5단계를 넘겼으면 숫자 대신 '무한 모드'로 적는다 — 게임 안 표시와 맞춘다 */
   var reached = g.endless ? "무한 모드" : ((g.stageIdx+1) + "단계");
   var rows = [
@@ -1410,9 +1427,9 @@ function finish(){
     ["버틴 시간", Math.round(g.time) + "초"],
     ["최고 기록", (S.best[g.key]||0).toLocaleString()]
   ];
-  $("#resRows").innerHTML = rows.map(function(r,i){
+  setHTML($("#resRows"), rows.map(function(r,i){
     return '<div class="resRow'+((i===3&&isBest)?" hl":"")+'"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>';
-  }).join("");
+  }).join(""));
   lastShare = "미니27 " + g.def.name + " " + score.toLocaleString() + "점" +
     (" · " + g.bestCombo + "콤보") +
     " · " + reached + "까지. 이겨 보세요!";
