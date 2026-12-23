@@ -527,8 +527,17 @@ function refreshAll(){
   $("#gemN").textContent  = short(S.gems);  $("#gemN").parentNode.setAttribute("aria-label", "보석 " + S.gems.toLocaleString());
   $("#meLv").textContent  = "Lv." + lvOf(S.active).lv;
   Chars.paint($("#meAvatar"), activeChar(), activeCos(), { scale:.82, shadow:false, bg:false });
+  fitTop();
   if (cur === "lobby") renderLobby();
 }
+
+/* 위쪽 줄이 꽉 차면 Lv 글씨를 숨겨요 (숫자가 잘려 보이지 않게) */
+function fitTop(){
+  var t = $("#topbar"); if (!t) return;
+  t.classList.remove("tight");
+  if (t.scrollWidth > t.clientWidth + 1) t.classList.add("tight");
+}
+window.addEventListener("resize", fitTop);
 
 /* 등급 글씨 — 밝은 바탕(일반·희귀·전설)은 진갈색이라야 읽힌다 */
 function rarInk(k){ return k === "E" ? "#fff" : "#2f231b"; }
@@ -813,13 +822,16 @@ function startFxPreview(){
   fxRaf = requestAnimationFrame(tick);
 }
 $("#btnCosReset").addEventListener("click", function(){
-  S.cos[cosTarget()] = freshCos(); save(); refreshAll(); renderCostume();
+  ask("기본 모습으로 되돌릴까요?", "쓰고 있는 꾸미기가 모두 벗겨져요. 산 꾸미기는 그대로 있어요.", "되돌리기", "그만두기").then(function(ok){
+    if (!ok) return;
+    S.cos[cosTarget()] = freshCos(); save(); refreshAll(); renderCostume();
+  });
 });
 
 /* ───────── 상점 ───────── */
 /* 구매는 확인 창을 거친다. 확인을 누른 순간에 보유·코인을 다시 확인해 두 번 빠지지 않게 */
 function buy(item, key){
-  return ask(eul(item.n) + " 살까요?", (item.gem ? "보석 " : "코인 ") + item.p.toLocaleString() + "개를 써요.", "사기", "취소")
+  return ask(eul(item.n) + " 살까요?", (item.gem ? "보석 " : "코인 ") + item.p.toLocaleString() + "개를 써요.", "살게요", "안 살래요")
     .then(function(ok){
       if (!ok) return false;
       if (S.bought[key]) return true;
@@ -1184,8 +1196,24 @@ function setPause(v){
 }
 /* 일시정지 창: 이어서 하기 · 다시 시작 · 그만하기 */
 $("#pmResume").addEventListener("click", function(){ if (G && !G.over) setPause(false); });
-$("#pmRestart").addEventListener("click", function(){ if (G){ var k = G.def.key; stopGame(); startGame(k); } });
-$("#pmQuit").addEventListener("click", function(){ if (G){ stopGame(); go("pick", false); } });
+$("#pmRestart").addEventListener("click", function(){
+  if (!G) return;
+  if (G.over){ finish(); return; }
+  ask("다시 시작할까요?", "이번 판 점수와 보상은 저장되지 않아요.", "다시 시작", "계속하기").then(function(ok){
+    if (!ok || !G) return;
+    if (G.over){ finish(); return; }
+    var k = G.def.key; stopGame(); startGame(k);
+  });
+});
+$("#pmQuit").addEventListener("click", function(){
+  if (!G) return;
+  if (G.over){ finish(); return; }
+  ask("그만할까요?", "이번 판 점수와 보상은 저장되지 않아요.", "그만하기", "계속하기").then(function(ok){
+    if (!ok || !G) return;
+    if (G.over){ finish(); return; }
+    stopGame(); go("pick", false);
+  });
+});
 /* 다른 앱으로 가거나 화면이 꺼지면 자동으로 멈춘다 */
 document.addEventListener("visibilitychange", function(){
   if (document.hidden) Snd.rest(); else Snd.wake();
