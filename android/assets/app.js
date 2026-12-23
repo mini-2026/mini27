@@ -72,7 +72,7 @@ function sanitize(o){
     v:3, coins:900, gems:0, owned:{ dog:true }, active:"dog", cos:{}, bought:{}, lv:{}, ach:{},
     best:{}, missions:{ date:"", day:0, items:[] },
     stats:{ plays:0, bestCombo:0, coinsTotal:0, bestFloors:0 },
-    set:{ bgm:70, vib:true, mute:false }, admin:{ on:false, stage:0, god:false }
+    seen:{}, set:{ bgm:70, vib:true, mute:false }, admin:{ on:false, stage:0, god:false }
   };
   if (!isObj(o)) o = {};
   if (own(o,"coins")) d.coins = num(o.coins, 0, MAXN, 900);
@@ -96,6 +96,7 @@ function sanitize(o){
   });
   if (isObj(o.ach)) ACH.forEach(function(a){ if (own(o.ach, a.id) && o.ach[a.id] === true) d.ach[a.id] = true; });
   Games.list.forEach(function(g){
+    if (isObj(o.seen) && own(o.seen, g.key) && o.seen[g.key] === true) d.seen[g.key] = true;
     d.best[g.key] = isObj(o.best) && own(o.best, g.key) ? num(o.best[g.key], 0, MAXN, 0) : 0;
   });
   if (isObj(o.stats)) for (var k in d.stats) if (own(o.stats, k)) d.stats[k] = num(o.stats[k], 0, MAXN, 0);
@@ -121,13 +122,33 @@ function sanitize(o){
   return d;
 }
 function load(){
-  var o = null;
+  var o = null, ok = function(x){ return isObj(x) && x.v ? x : null; };
+  try{ o = ok(safeParse(localStorage.getItem("mgh_save") || "")); }catch(e){ o = null; }
+  /* 저장본이 깨졌으면 지난번에 잘 열렸던 저장본으로 */
   try{
-    var raw = localStorage.getItem("mgh_save");
-    if (raw) o = safeParse(raw);
-  }catch(e){ o = null; }
-  S = sanitize(o && o.v ? o : null);
+    if (o) localStorage.setItem("mgh_save_bak", JSON.stringify(o));
+    else o = ok(safeParse(localStorage.getItem("mgh_save_bak") || ""));
+  }catch(e){}
+  S = sanitize(o);
 }
+/* 내 기록 백업 (정보 창에서 쓴다). 불러온 내용은 저장본과 똑같이 sanitize로 걸러 낸다 */
+var BAK_MAX = 300000;
+window.MiniSave = {
+  max: BAK_MAX,
+  text: function(){ return JSON.stringify({ app:"mini27", v:1, date:today(), data:S }); },
+  load: function(text){
+    var o = null;
+    try{ if (typeof text === "string" && text.length <= BAK_MAX) o = safeParse(text.replace(/^\uFEFF/, "")); }catch(e){}
+    if (!isObj(o) || o.app !== "mini27" || !isObj(o.data) || !o.data.v){ toast("미니27 백업 파일이 아니에요", true); return; }
+    var d = sanitize(o.data), n = Object.keys(d.owned).length;
+    ask("백업을 불러올까요?", "지금 기록이 백업한 기록으로 바뀌어요.\n백업: 친구 " + n + "명 · 코인 " + d.coins.toLocaleString() + " · 보석 " + d.gems.toLocaleString(), "불러오기", "취소").then(function(yes){
+      if (!yes) return;
+      S = d; ensureMissions(); save(); flush();
+      Snd.refresh(); paintMute(); cur = ""; hist = []; go("lobby", false); refreshAll();
+      toast("백업을 불러왔어요");
+    });
+  }
+};
 var saveT = 0, wiped = false, saveWarned = false;
 function save(){ clearTimeout(saveT); saveT = setTimeout(flush, 350); }
 /* 미뤄 둔 저장을 지금 끝낸다 — 판이 끝난 직후 앱을 닫아도 보상·기록이 남게 */
@@ -552,7 +573,8 @@ function renderPick(){
     var gi = b.querySelector(".no img"); gi.onerror = function(){ gi.replaceWith(document.createTextNode("0" + (i+1))); };
     b.querySelector("strong").textContent = gm.name;
     b.querySelector("span").textContent = gm.desc;
-    b.querySelector(".best").textContent = "최고 " + (S.best[gm.key]||0).toLocaleString();
+    b.querySelector(".best").innerHTML = medalImg(medalOf(gm.key)) + "<span></span>";
+    b.querySelector(".best span").textContent = "최고 " + (S.best[gm.key]||0).toLocaleString();
     b.addEventListener("click", function(){ startGame(gm.key); });
     host.appendChild(b);
   });
@@ -665,7 +687,10 @@ function gachaImg(k){
 }
 /* 받침에 맞춘 을/를 */
 function eul(w){ var c = w.charCodeAt(w.length-1) - 0xAC00; return w + (c >= 0 && c < 11172 ? (c % 28 ? "을" : "를") : "을(를)"); }
-function lack(need){ toast("코인이 " + (need - S.coins).toLocaleString() + "개 모자라요. 게임을 하면 모을 수 있어요"); }
+function wallet(it){ return it.gem ? "gems" : "coins"; }
+function priceHTML(it){ return '<i class="ic ' + (it.gem ? "gem" : "coin") + '"></i>' + it.p.toLocaleString(); }
+function lackItem(it){ if (it.gem) toast("보석이 " + (it.p - S.gems) + "개 모자라요. 업적·신기록으로 받아요", true); else lack(it.p); }
+function lack(need){ toast("코인이 " + (need - S.coins).toLocaleString() + "개 모자라요. 게임을 하면 모을 수 있어요", true); }
 function doGacha(times){
   var cost = times === 10 ? 2700 : 300;
   if (S.coins < cost){ lack(cost); return; }
@@ -715,7 +740,7 @@ function renderFriendPick(){
 }
 function pickChar(c){
   if (S.owned[c.id]) return;
-  if (S.gems < PICK_GEM){ toast("보석이 " + (PICK_GEM - S.gems) + "개 모자라요. 업적·신기록으로 받아요"); return; }
+  if (S.gems < PICK_GEM){ toast("보석이 " + (PICK_GEM - S.gems) + "개 모자라요. 업적·신기록으로 받아요", true); return; }
   ask(eul(c.n) + " 데려올까요?", "보석 " + PICK_GEM + "개를 써요.", "데려오기", "취소").then(function(ok){
     if (!ok || S.owned[c.id] || S.gems < PICK_GEM) return;
     S.gems -= PICK_GEM; S.owned[c.id] = true; S.cos[c.id] = freshCos(); lvOf(c.id);
@@ -752,14 +777,14 @@ function renderCostume(){
     cell.className = "cosCell" + (on ? " on" : "") + (owned ? "" : " locked");
     cell.innerHTML = '<canvas width="62" height="62"></canvas><div class="nm"></div>' +
       (owned ? '<div class="pr">'+(on?"착용 중":"보유")+'</div>'
-             : '<div class="pr"><i class="ic coin"></i>'+item.p.toLocaleString()+'</div>');
+             : '<div class="pr">'+priceHTML(item)+'</div>');
     cell.querySelector(".nm").textContent = item.n;
     Chars.paintCostume(cell.querySelector("canvas"), cosSlot, item.id);
     cell.addEventListener("click", function(){
       if (item.p === 0 || S.bought[key]){            /* 누를 때 보유 여부를 다시 확인 */
         mine[cosSlot] = item.id; save(); refreshAll(); renderCostume(); return;
       }
-      if (S.coins < item.p){ lack(item.p); return; }
+      if (S[wallet(item)] < item.p){ lackItem(item); return; }
       buy(item, key).then(function(ok){
         if (!ok) return;
         mine[cosSlot] = item.id; save(); refreshAll(); renderCostume();
@@ -794,13 +819,13 @@ $("#btnCosReset").addEventListener("click", function(){
 /* ───────── 상점 ───────── */
 /* 구매는 확인 창을 거친다. 확인을 누른 순간에 보유·코인을 다시 확인해 두 번 빠지지 않게 */
 function buy(item, key){
-  return ask(eul(item.n) + " 살까요?", "코인 " + item.p.toLocaleString() + "개를 써요.", "사기", "취소")
+  return ask(eul(item.n) + " 살까요?", (item.gem ? "보석 " : "코인 ") + item.p.toLocaleString() + "개를 써요.", "사기", "취소")
     .then(function(ok){
       if (!ok) return false;
       if (S.bought[key]) return true;
-      if (S.coins < item.p){ lack(item.p); return false; }
-      S.coins -= item.p; S.bought[key] = true;
-      save(); refreshAll(); toast(item.n + " 구매!");
+      if (S[wallet(item)] < item.p){ lackItem(item); return false; }
+      S[wallet(item)] -= item.p; S.bought[key] = true;
+      save(); refreshAll(); toast(item.n + " 구매!"); checkAch();
       return true;
     });
 }
@@ -814,26 +839,27 @@ function renderShop(){
   g.addEventListener("click", function(){ go("gacha"); });
   host.appendChild(g);
 
-  Chars.SLOTS.forEach(function(slot){
+  /* 보석 전용 치장을 먼저 보여 준다 */
+  [true, false].forEach(function(gemOnly){ Chars.SLOTS.forEach(function(slot){
     Chars.COSTUMES[slot.key].forEach(function(item){
-      if (item.p === 0) return;
+      if (item.p === 0 || !!item.gem !== gemOnly) return;
       var key = slot.key + ":" + item.id;
       var owned = !!S.bought[key];
       var row = document.createElement("button");
       row.className = "shopRow" + (owned ? " owned" : "");
       row.innerHTML = '<canvas width="50" height="50"></canvas>' +
-        '<div class="sm"><strong></strong><span>'+slot.name+' 치장</span></div>' +
-        '<div class="price">' + (owned ? "보유 중" : '<i class="ic coin"></i>'+item.p.toLocaleString()) + '</div>';
+        '<div class="sm"><strong></strong><span>'+slot.name+' 치장'+(item.gem?' · 보석 전용':'')+'</span></div>' +
+        '<div class="price">' + (owned ? "보유 중" : priceHTML(item)) + '</div>';
       row.querySelector("strong").textContent = item.n;
       Chars.paintCostume(row.querySelector("canvas"), slot.key, item.id);
       row.addEventListener("click", function(){
         if (S.bought[key]){ cosSlot = slot.key; detailId = S.active; go("costume"); return; }
-        if (S.coins < item.p){ lack(item.p); return; }
+        if (S[wallet(item)] < item.p){ lackItem(item); return; }
         buy(item, key).then(function(ok){ if (ok) renderShop(); });
       });
       host.appendChild(row);
     });
-  });
+  }); });
 }
 
 /* ───────── 미션 · 업적 ───────── */
@@ -844,18 +870,25 @@ var MISSION_POOL = [
   { id:"stage3", t:"3단계까지 가기",      target:3,   reward:220, kind:"stage" },
   { id:"star20", t:"받기·밟기·잡기 합쳐서 20번 성공하기",      target:20,  reward:180, kind:"stars" }
 ];
-var ACH = [
-  { id:"first",   t:"첫 플레이",   d:"미니게임 1번 하기",  gem:10, chk:function(){ return S.stats.plays>=1; } },
-  { id:"coin1k",  t:"코인 수집가", d:"코인 1,000 모으기(누적)", gem:20, chk:function(){ return S.stats.coinsTotal>=1000; } },
-  { id:"lv5",     t:"레벨업",      d:"캐릭터 레벨 5 달성하기",   gem:30, chk:function(){ return maxLv()>=5; } },
-  { id:"col6",    t:"수집가",      d:"캐릭터 6종 보유",      gem:40, chk:function(){ return ownedCount()>=6; } },
-  { id:"combo10", t:"콤보 마스터", d:"10콤보 달성하기",          gem:30, chk:function(){ return S.stats.bestCombo>=10; } },
-  /* '탑 쌓기'(쌓아쌓아 20층)는 뺐다 — 그 게임이 없어진 뒤로는 영원히 못 깨는 업적이었다.
-     대신 지금 있는 5종을 다 해 보게 만드는 업적으로 바꾼다. */
-  { id:"all5",    t:"골고루",      d:"미니게임 4종 모두 기록 남기기", gem:30,
-    chk:function(){ return Games.list.every(function(d){ return (S.best[d.key]|0) > 0; }); } },
-  { id:"play20",  t:"단골",        d:"미니게임 20번 하기", gem:50, chk:function(){ return S.stats.plays>=20; } }
+/* 업적 — 한 줄(g)에 단계(t)가 여러 개. id는 저장에 쓰니 바꾸지 않는다 */
+function medalMin(n){ return Games.list.filter(function(d){ return medalOf(d.key) >= n; }).length; }
+var ACHG = [
+  { t:"단골",        d:"미니게임 하기", u:"번", val:function(){ return S.stats.plays; },
+    s:[["first",1,10],["play20",20,50],["play50",50,20],["play100",100,30],["play200",200,50]] },
+  { t:"코인 수집가", d:"코인 모으기(누적)", u:"개", val:function(){ return S.stats.coinsTotal; },
+    s:[["coin1k",1000,20],["coin10k",10000,20],["coin50k",50000,40]] },
+  { t:"레벨 업",     d:"캐릭터 레벨 올리기", u:"레벨", val:maxLv, s:[["lv5",5,30],["lv10",10,30],["lv20",20,50]] },
+  { t:"친구 수집가", d:"12간지 친구 모으기", u:"명", val:ownedCount, s:[["col6",6,40],["col12",12,50]] },
+  { t:"콤보 마스터", d:"한 판에서 콤보 잇기", u:"콤보", val:function(){ return S.stats.bestCombo; },
+    s:[["combo10",10,30],["combo30",30,20],["combo50",50,40]] },
+  { t:"골고루",      d:"기록을 남긴 게임", u:"종", val:function(){ return Games.list.filter(function(d){ return (S.best[d.key]|0) > 0; }).length; }, s:[["all5",4,30]] },
+  { t:"멋쟁이",      d:"치장 모으기", u:"개", val:function(){ return Object.keys(S.bought).length; }, s:[["cos10",10,20],["cos30",30,30],["cos60",60,40]] },
+  { t:"동메달",      d:"동메달 이상 받은 게임", u:"종", val:function(){ return medalMin(1); }, s:[["md1",4,20]] },
+  { t:"은메달",      d:"은메달 이상 받은 게임", u:"종", val:function(){ return medalMin(2); }, s:[["md2",4,40]] },
+  { t:"금메달",      d:"금메달을 받은 게임", u:"종", val:function(){ return medalMin(3); }, s:[["md3",4,80]] }
 ];
+var ACH = [];
+ACHG.forEach(function(g){ g.s.forEach(function(x){ ACH.push({ id:x[0], t:g.t + " " + x[1].toLocaleString() + g.u, gem:x[2], chk:function(){ return g.val() >= x[1]; } }); }); });
 function today(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
 function todayN(){ var d=new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); }
 function ensureMissions(){
@@ -889,16 +922,17 @@ function missionProgress(kind, value, absolute){
   save();
 }
 function checkAch(){
-  var got = 0;
+  var got = 0, sum = 0, msg = [];
   ACH.forEach(function(a){
     if (S.ach[a.id]) return;
-    if (a.chk()){ S.ach[a.id] = true; S.gems += a.gem; got++; toast("업적 달성! " + a.t + " · 보석 +" + a.gem); }
+    if (a.chk()){ S.ach[a.id] = true; S.gems += a.gem; got++; sum += a.gem; msg.push("업적 달성! " + a.t + " · 보석 +" + a.gem); }
   });
+  if (got > 2) toast("업적 " + got + "개 달성! 보석 +" + sum); else msg.forEach(function(m){ toast(m); });
   if (got){ Snd.lvup(); save(); refreshAll(); }
 }
 var misTab = "daily";
 function renderMissions(){
-  ensureMissions();
+  ensureMissions(); checkAch();          /* 새로 생긴 업적 단계를 이미 채웠으면 여기서 바로 받는다 */
   $("#misTabs").innerHTML = [["daily","일일 미션"],["ach","업적"]].map(function(t){
     return '<button data-m="'+t[0]+'" aria-pressed="'+(t[0]===misTab)+'">'+t[1]+'</button>';
   }).join("");
@@ -921,18 +955,19 @@ function renderMissions(){
     });
     $("#misNote").textContent = "일일 미션은 매일 새로 바뀌어요. 조건을 채우면 자동으로 받아요.";
   } else {
-    ACH.forEach(function(a){
-      var done = !!S.ach[a.id];
+    ACHG.forEach(function(g){
+      var k = 0; while (k < g.s.length && S.ach[g.s[k][0]]) k++;
+      var all = k === g.s.length, x = g.s[all ? k-1 : k], v = Math.min(g.val(), x[1]);
       var el = document.createElement("div");
-      el.className = "mission" + (done ? " done" : "");
-      el.innerHTML = '<div class="mbadge'+(done?" ok":"")+'"><img src="img/md_1.png" alt="" aria-hidden="true"></div>' +
-        '<div class="mi"><div class="mt"></div><div class="mp"></div></div>' +
-        '<div class="reward">'+(done?"달성":'<i class="ic gem"></i>+'+a.gem)+'</div>';
-      el.querySelector(".mt").textContent = a.t;
-      el.querySelector(".mp").textContent = a.d;
+      el.className = "mission" + (all ? " done" : "") + (k ? " some" : "");
+      el.innerHTML = '<div class="mbadge"><img src="img/md_1.png" alt="" aria-hidden="true"></div>' +
+        '<div class="mi"><div class="mt"></div><div class="mbar"><i style="width:'+Math.round((all ? 1 : v/x[1])*100)+'%"></i></div><div class="mp"></div></div>' +
+        '<div class="reward">'+(all?"모두 달성":'<i class="ic gem"></i>+'+x[2])+'</div>';
+      el.querySelector(".mt").textContent = g.t + (g.s.length > 1 ? " " + (all ? k : k+1) + "/" + g.s.length : "");
+      el.querySelector(".mp").textContent = g.d + " " + (all ? x[1] : v).toLocaleString() + " / " + x[1].toLocaleString() + g.u;
       host.appendChild(el);
     });
-    $("#misNote").textContent = "업적 보상은 보석으로 받아요.";
+    $("#misNote").textContent = "업적 보상은 보석으로 받아요. 보석으로 친구를 데려오거나 보석 치장을 살 수 있어요.";
   }
 }
 
@@ -952,7 +987,10 @@ function renderRank(){
     var el = document.createElement("div");
     el.className = "rankRow";
     el.innerHTML = '<div class="rn"></div><div class="rs"></div>';
-    el.querySelector(".rn").textContent = gm.name;
+    var mn = medalOf(gm.key), nx = MEDAL[gm.key][mn];
+    el.querySelector(".rn").innerHTML = medalImg(mn) + '<span></span><small></small>';
+    el.querySelector(".rn span").textContent = gm.name;
+    el.querySelector(".rn small").textContent = nx ? MEDAL_NM[mn+1] + "메달 " + nx.toLocaleString() + "점" : "금메달 달성";
     el.querySelector(".rs").textContent = (S.best[gm.key]|0).toLocaleString();
     host.appendChild(el);
   });
@@ -1035,17 +1073,17 @@ $("#admRich").addEventListener("click", function(){
 $("#lnkPrivacy").addEventListener("click", function(e){ e.preventDefault(); showDoc("privacy"); });
 $("#lnkTerms").addEventListener("click", function(e){ e.preventDefault(); showDoc("terms"); });
 /* 토스트로 띄우면 아래 버튼을 덮어서, 닫기 버튼이 있는 창으로 보여 준다 */
-window.showDoc = showDoc;   /* 버전 정보 창(app-info.js)에서 개인정보처리방침을 연다 */
+window.miniToast = toast; window.showDoc = showDoc;   /* 버전 정보 창(app-info.js)에서 개인정보처리방침을 연다 */
 function showDoc(which){
   if (which === "privacy"){
     ask("개인정보처리방침",
       "회원가입 없이 쓸 수 있어요. 게임 기록과 설정은 이 기기에 저장돼요.\n" +
       "이메일·결제정보는 받지 않고, 광고와 추적 쿠키를 쓰지 않아요.\n" +
-      "인터넷은 새 버전을 확인할 때만 써요.", "닫기");
+      "백업 파일은 직접 고른 곳에만 저장돼요. 인터넷은 새 버전을 확인할 때만 써요.", "닫기");
   } else {
     ask("이용약관",
       "무료 서비스예요. 코인·보석은 현금 가치가 없고 환불 대상이 아니에요.\n" +
-      "게임 데이터는 기기에 저장되어 지우면 복구할 수 없어요. 코드 변조·자동화로 기록을 조작하면 해당 기록이 삭제될 수 있어요.", "닫기");
+      "게임 데이터는 기기에 저장돼요. 백업해 두지 않고 지우면 복구할 수 없어요. 코드 변조·자동화로 기록을 조작하면 해당 기록이 삭제될 수 있어요.", "닫기");
   }
 }
 $("#setBgm").addEventListener("input", function(e){ S.set.bgm = +e.target.value; Snd.refresh(); save(); });
@@ -1064,7 +1102,7 @@ $("#btnReset").addEventListener("click", function(){
   ask("정말 초기화할까요?", "캐릭터·코인·기록이 모두 사라져요.", "초기화", "취소").then(function(ok){
     if (!ok) return;
     wiped = true;
-    try{ localStorage.removeItem("mgh_save"); }catch(e){}
+    try{ localStorage.removeItem("mgh_save"); localStorage.removeItem("mgh_save_bak"); }catch(e){}
     location.reload();
   });
 });
@@ -1116,9 +1154,25 @@ function startGame(key){
   $("#gameHint").textContent = def.hint;
   Snd.warm();
   Snd.musicFor(key);
-  go("game"); fitCanvas();
+  go("game"); fitCanvas(); showHow(key);
   if (!raf) raf = requestAnimationFrame(frame);
 }
+/* 게임마다 처음 한 번만 3초 동안 조작을 알려 주고 시작한다 (터치하면 바로 시작) */
+var HOW = {
+  dalyeo:["터치하면 방향이 바뀌어요", "벽 사이 구멍으로 지나가세요"],
+  neomeo:["터치하면 점프해요", "친구를 밟으면 한 번 더 높이 뛰어요"],
+  meogeo:["터치하면 방향이 바뀌어요", "과일은 받고 폭탄은 피하세요"],
+  mujjil:["터치하면 걷는 방향이 바뀌어요", "공격은 저절로 나가요"]
+};
+var HOW_T = 3, howT = 0;
+function showHow(key){
+  howT = 0; $("#howto").hidden = true;
+  if (S.seen[key]) return;
+  S.seen[key] = true; save();
+  $("#howA").textContent = HOW[key][0]; $("#howB").textContent = HOW[key][1];
+  $("#howBar").style.width = "0"; $("#howto").hidden = false; howT = HOW_T;
+}
+function endHow(){ howT = 0; last = 0; $("#howto").hidden = true; }
 function stopGame(){ if (raf){ cancelAnimationFrame(raf); raf = 0; } G = null; paused = false; $("#pauseMenu").hidden = true; }
 var paused = false;
 function setPause(v){
@@ -1149,6 +1203,7 @@ $("#btnPause").addEventListener("click", function(){ if (G && !G.over) setPause(
 function tap(x, y){
   if (!G || G.over) return;
   if (paused){ setPause(false); return; }
+  if (howT > 0){ if (howT < HOW_T - 0.4) endHow(); return; }
   G.tap(x, y); Snd.tap();
 }
 function release(){ if (G && !G.over && G.release) G.release(); }
@@ -1179,6 +1234,11 @@ function frame(now){
   if (!last) last = now;
   var dt = (now-last)/1000; last = now;
   if (dt > 0.05) dt = 0.05;
+  if (howT > 0){
+    howT -= dt; $("#howBar").style.width = Math.round((1 - Math.max(0, howT)/HOW_T)*100) + "%";
+    if (howT <= 0) endHow();
+    render(); return;
+  }
   G.update(dt);
 
   if (G.stars > prevStars){ Snd.get(); prevStars = G.stars; }
@@ -1259,7 +1319,12 @@ function drawFever(){
 }
 
 /* 게임마다 코인 기준 점수(테스트 12/17: 무찔무찔만 코인이 많이 쌓여 맞춤) */
-var COIN_DIV = { mujjil:75, meogeo:25, neomeo:15, dalyeo:15 };
+var COIN_DIV = { mujjil:75, meogeo:25, neomeo:15, dalyeo:20 };
+/* 게임별 메달 기준 점수 [동, 은, 금] — 봇 측정(12/23): 동은 초보 중간, 은은 보통 중간, 금은 잘하는 봇 중간쯤 */
+var MEDAL = { mujjil:[30000,200000,500000], meogeo:[8000,20000,40000], neomeo:[3000,12000,25000], dalyeo:[6000,30000,120000] };
+var MEDAL_NM = ["", "동", "은", "금"];
+function medalOf(k){ var b = S.best[k] || 0, n = 0; while (n < 3 && b >= MEDAL[k][n]) n++; return n; }
+function medalImg(n){ return n ? '<img class="medal" src="img/md_' + (4-n) + '.png" alt="' + MEDAL_NM[n] + '메달">' : ""; }
 function coinDiv(k){ return Object.prototype.hasOwnProperty.call(COIN_DIV,k) ? COIN_DIV[k] : 25; }
 function finish(){
   var g = G;
@@ -1267,11 +1332,14 @@ function finish(){
   var c = activeChar(), L = lvOf(c.id);
   var score = Math.min(MAXN, Math.max(0, Math.floor(g.score) || 0));
   var gab = g.ab || {};
-  var coins = Math.floor(score/coinDiv(g.key) * (gab.coin || 1));
+  /* 무한 모드는 기록용 — 코인은 5단계까지 얻은 점수로만 준다 */
+  var coinBase = g.endless ? Math.min(score, g.coinScore || 0) : score;
+  var coins = Math.floor(coinBase/coinDiv(g.key) * (gab.coin || 1));
   var exp   = Math.floor(score/40 * (gab.exp || 1));
   var isBest = score > (S.best[g.key]||0);
   var gems  = isBest ? 2 : ((S.stats.plays+1) % 3 === 0 ? 1 : 0);
 
+  var medal0 = medalOf(g.key);
   if (isBest) S.best[g.key] = score;
   S.coins += coins; S.stats.coinsTotal += coins; S.gems += gems;
   S.stats.plays++;
@@ -1292,6 +1360,10 @@ function finish(){
   save(); refreshAll(); checkAch(); flush();
   if (lvUp){ Snd.lvup(); toast(c.n + " 레벨 업! Lv." + L.lv); }
   var gotEl = $("#resGot"), bag = toastBag; toastBag = null;
+  var md = medalOf(g.key), nx = MEDAL[g.key][md];
+  if (md > medal0) bag.unshift(MEDAL_NM[md] + "메달을 땄어요!");
+  if (nx) bag.push(MEDAL_NM[md+1] + "메달까지 " + (nx - S.best[g.key]).toLocaleString() + "점");
+  if (g.endless) bag.push("무한 모드는 기록용이라 코인은 5단계까지만 받아요");
   gotEl.innerHTML = ""; gotEl.hidden = !bag.length;
   bag.forEach(function(m){ var x = document.createElement("span"); x.textContent = m; gotEl.appendChild(x); });
 

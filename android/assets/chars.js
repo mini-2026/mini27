@@ -1696,7 +1696,16 @@ var FX = {
   candyfx: { n:6, col:"#FF9FC4", shape:"dot",   mode:"orbit", r:26, sp:0.66, size:4.4 },
   moonfx:  { n:3, col:"#CFEFFA", shape:"star",  mode:"halo",  sp:0.46, size:14  },
   comet:   { n:4, col:"#FFFFFF", shape:"drop",  mode:"orbit", r:33, sp:0.82, size:4.6 },
-  glow:    { n:3, col:"#8FE07A", shape:"ring",  mode:"pulse", sp:0.62, size:12  }
+  glow:    { n:3, col:"#8FE07A", shape:"ring",  mode:"pulse", sp:0.62, size:12  },
+  /* ── 보석 전용 ── 여러 색을 섞는다 */
+  firefly: { n:8, cols:["#C8F06A","#FFE45E"], shape:"dot", mode:"rise", sp:0.30, size:4.6 },
+  confetti:{ n:9, cols:["#FF8FB4","#FFD45E","#7FE0D0","#B9A7FF"], shape:"petal", mode:"fall", sp:0.44, size:4.4 },
+  lovely:  { n:7, cols:["#FF8FB4","#FFB3D0","#FF6B8A"], shape:"heart", mode:"orbit", r:30, sp:0.42, size:5.0 },
+  melody:  { n:6, cols:["#7FE0D0","#B9A7FF","#FF9FC4"], shape:"note", mode:"rise", sp:0.50, size:5.6 },
+  rainstar:{ n:7, cols:["#FF8D7A","#FFB45E","#FFE45E","#8FE07A","#7FC8FF","#8F9BFF","#C79BFF"], shape:"star", mode:"orbit", r:32, sp:0.36, size:5.2 },
+  milky:   { n:12, cols:["#8F9BFF","#C79BFF","#9FE3F5","#FFB3D0"], shape:"dot", mode:"orbit", r:34, sp:0.24, size:4.2 },
+  fairies: { n:5, cols:["#FF9FC4","#7FC8FF","#FFD45E","#8FE07A","#C79BFF"], shape:"bfly", mode:"orbit", r:33, sp:0.32, size:5.8 },
+  sunset:  { n:4, cols:["#FFD45E","#FFB45E","#FF8FB4","#C79BFF"], shape:"ring", mode:"halo", sp:0.40, size:15 }
 };
 
 var COSTUMES = {
@@ -1796,7 +1805,12 @@ var COSTUMES = {
           {id:"blossom",n:"꽃송이",p:520}, {id:"wave",n:"물결",p:570},
           {id:"plume",n:"깃털",p:620}, {id:"candyfx",n:"사탕비",p:680},
           {id:"spark2",n:"불똥",p:750}, {id:"glow",n:"초록 파동",p:830},
-          {id:"comet",n:"혜성",p:940}, {id:"moonfx",n:"달무리",p:1120} ],
+          {id:"comet",n:"혜성",p:940}, {id:"moonfx",n:"달무리",p:1120},
+          /* gem:true — 코인이 아니라 보석으로만 산다 */
+          {id:"firefly",n:"반딧불",p:30,gem:true}, {id:"confetti",n:"색종이",p:30,gem:true},
+          {id:"lovely",n:"하트 고리",p:40,gem:true}, {id:"melody",n:"무지개 음표",p:40,gem:true},
+          {id:"rainstar",n:"무지개 별",p:50,gem:true}, {id:"milky",n:"은하수",p:60,gem:true},
+          {id:"fairies",n:"요정 나비",p:70,gem:true}, {id:"sunset",n:"노을 오라",p:80,gem:true} ],
   /* 배경 — 캐릭터 뒤에 깔리는 한 장. 로비·도감·치장 화면에서만 보인다. */
   bg:   [ {id:"none",n:"기본",p:0}, {id:"sky",n:"맑은 하늘",p:380},
           {id:"meadow",n:"초원",p:420}, {id:"check",n:"체크무늬",p:460},
@@ -1897,7 +1911,7 @@ function paintFx(ctx, id, t){
     var sz = f.size;
     if (f.mode === "pulse") sz = f.size * (0.6 + i*0.3);   /* 고정된 고리 (퍼지는 움직임 없음) */
     if (f.mode === "halo")  sz = f.size * (1 + i*0.34);
-    fxShape(ctx, f.shape, x, y, sz, f.col);
+    fxShape(ctx, f.shape, x, y, sz, f.cols ? f.cols[i % f.cols.length] : f.col);
   }
   ctx.restore();
 }
@@ -2824,12 +2838,12 @@ function paintCostume(el, slot, id){
 var ABIL = {
   rat:    { t:"알뜰살뜰", d:"코인 +20%",                         fx:{ coin:1.2 } },
   ox:     { t:"든든한 뿔", d:"처음 한 번 부딪혀도 하트가 안 줄어요", fx:{ shield:1 } },
-  horse:  { t:"질주 본능", d:"피버 게이지가 25% 빨리 차요",         fx:{ fRate:1.25 } },
+  horse:  { t:"질주 본능", d:"피버 게이지가 2배 빨리 차요",         fx:{ fRate:2 } },
   sheep:  { t:"포근한 털", d:"경험치 +30%",                       fx:{ exp:1.3 } },
-  chicken:{ t:"아침 기상", d:"피버 게이지 40%를 채우고 시작해요",     fx:{ fStart:0.4 } },
+  chicken:{ t:"아침 기상", d:"3단계까지 점수 +25% · 피버 게이지 40%로 시작해요", fx:{ fStart:0.4, early:1.25 } },
   pig:    { t:"느긋한 낮잠", d:"피버 시간 +2초",                   fx:{ fTime:2 } },
   tiger:  { t:"맹수의 포효", d:"피버 때 점수 ×3",                  fx:{ fMul:3 } },
-  snake:  { t:"유연한 몸", d:"부딪힌 뒤 무적 시간 2배",              fx:{ inv:2 } },
+  snake:  { t:"유연한 몸", d:"부딪힌 뒤 무적 시간 3배 · 3·5단계에서 하트 1개 회복", fx:{ inv:3, heal:[2,4] } },
   monkey: { t:"재주꾼", d:"코인 +40%",                            fx:{ coin:1.4 } },
   rabbit: { t:"날쌘 귀", d:"처음 두 번 부딪혀도 하트가 안 줄어요",     fx:{ shield:2 } },
   dog:    { t:"끈기", d:"쓰러지면 한 번 하트 1개로 다시 일어나요",     fx:{ revive:1 } },

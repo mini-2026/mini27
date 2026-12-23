@@ -16,19 +16,30 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.Locale;
 
 /**
  * 미니27 안드로이드 앱. 게임 화면은 앱 안의 웹 파일(assets)이에요.
- * 여기서는 화면 띄우기, 뒤로 가기, 세로 전체 화면, 새 버전 받기(브라우저)만 해요.
+ * 여기서는 화면 띄우기, 뒤로 가기, 세로 전체 화면, 새 버전 받기(브라우저), 기록 백업 파일 저장·열기만 해요.
  * 인터넷은 새 버전을 확인할 때만 써요.
  */
 public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net";
     static final String REPO = "mini-2026/mini27";
+    static final int REQ_SAVE = 11, REQ_OPEN = 12, BAK_MAX = 900000;
     WebView web;
+    String bak;   // '파일 저장' 창에서 자리를 고를 때까지 들고 있는 백업 내용
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -70,6 +81,50 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         web.evaluateJavascript("(window.onBackKey&&window.onBackKey())?1:0", v -> { if (!"1".equals(v)) finish(); });
+    }
+
+    void js(String code) { if (web != null) web.evaluateJavascript(code, null); }
+
+    /** 백업은 사용자가 '파일' 창에서 직접 고른 파일 하나만 쓰고 읽어요 (저장 공간 권한 없음). */
+    void saveBackup(String text) {
+        if (text == null || text.length() > BAK_MAX) { js("window.onBackupSaved&&window.onBackupSaved(false)"); return; }
+        bak = text;
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json");
+        i.putExtra(Intent.EXTRA_TITLE, "mini27-" + new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date()) + ".json");
+        try { startActivityForResult(i, REQ_SAVE); } catch (Exception e) { bak = null; js("window.onBackupSaved&&window.onBackupSaved(false)"); }
+    }
+
+    void pickBackup() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        try { startActivityForResult(i, REQ_OPEN); } catch (Exception e) { js("window.onBackupText&&window.onBackupText('')"); }
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        Uri u = res == RESULT_OK && data != null ? data.getData() : null;
+        if (req == REQ_SAVE) {
+            String t = bak;
+            bak = null;
+            if (u == null) return;
+            boolean ok = false;
+            if (t != null) try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
+                if (o != null) { o.write(t.getBytes(StandardCharsets.UTF_8)); ok = true; }
+            } catch (Exception ignored) { }
+            js("window.onBackupSaved&&window.onBackupSaved(" + ok + ")");
+        } else if (req == REQ_OPEN && u != null) {
+            String t = "";
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                ByteArrayOutputStream o = new ByteArrayOutputStream();
+                byte[] b = new byte[8192];
+                int n;
+                while (in != null && (n = in.read(b)) > 0) {
+                    o.write(b, 0, n);
+                    if (o.size() > BAK_MAX) throw new IOException("too big");
+                }
+                t = new String(o.toByteArray(), StandardCharsets.UTF_8);
+            } catch (Exception e) { t = ""; }
+            js("window.onBackupText&&window.onBackupText(" + JSONObject.quote(t) + ")");
+        }
     }
 
     void openExternal(String url) {
@@ -128,6 +183,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String version() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
         }
+        @JavascriptInterface public void saveBackup(String text) { runOnUiThread(() -> MainActivity.this.saveBackup(text)); }
+        @JavascriptInterface public void pickBackup() { runOnUiThread(() -> MainActivity.this.pickBackup()); }
         @JavascriptInterface public void openUrl(String url) { runOnUiThread(() -> openExternal(url)); }
         @JavascriptInterface public void updateInBrowser() { runOnUiThread(() -> openExternal("https://github.com/" + REPO + "/releases/latest/download/mini27.apk")); }
     }

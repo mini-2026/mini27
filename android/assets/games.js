@@ -14,7 +14,7 @@ var VH = 680, EXT = VH - FH;
 var OUT = "#4a3a2e";
 var GIMG = {};
 (function(){ if (typeof Image === "undefined") return;
-  ["cookie","gem","f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_slime","m_bat","m_sprout","m_frog","m_boss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","t_tree","t_pine","t_cactus"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".png"; GIMG[k] = i; });
+  ["cookie","f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_slime","m_bat","m_sprout","m_frog","m_boss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","t_tree","t_pine","t_cactus"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".png"; GIMG[k] = i; });
   ["snow","night","desert","meadow","space"].forEach(function(k){ ["fl_","wl_"].forEach(function(p){ var i = new Image(); i.src = "img/"+p+k+".webp"; GIMG[p+k] = i; }); });
   ["meadow","desert","snow","night","lava","space","bush"].forEach(function(k){ var i = new Image(); i.src = "img/gr_"+k+".webp"; GIMG["gr_"+k] = i; });
   ["meadow","sky","dusk","space","night","snow","desert","mint","cave","lava","gold","abyss"].forEach(function(k){ var i = new Image(); i.src = "img/bg_"+k+".webp"; GIMG["bg_"+k] = i; }); })();
@@ -267,7 +267,7 @@ var Scene = (function(){
    "무한 1 · 무한 2 · 무한 3"은 단계가 계속 있는 것처럼 보여서 걷어냈다. */
 function stLabel(i, st){ return i < st.length ? ((i+1) + "단계 · " + st[i].nm) : "무한 모드"; }
 function stSub(i, st){   return i < st.length ? st[i].nm : "더 빨라져요"; }
-function stTag(i, st){   return i < st.length ? st[i].tg : "끝까지 — 최고 점수에 도전!"; }
+function stTag(i, st){   return i < st.length ? st[i].tg : "기록 도전! 코인은 5단계까지만 받아요"; }
 /* 무한 모드: 상한에 닿은 뒤에도 단계마다 1%씩 아주 천천히 (최대 2배) — 달려달려와 같은 방식 */
 function endless(cap, v, over){ return Math.min(2.0, Math.min(cap, v) + Math.max(0, over-9)*0.01); }
 /* 한 단계 안에서도 시간이 지날수록 조금씩 빨라진다 (40초에 +8%까지) */
@@ -276,6 +276,9 @@ function setStage(g, i, st){
   g.stT = 0;
   g.stageName = stLabel(i, st); g.stageTag = stTag(i, st); g.bannerSub = stSub(i, st);
   g.endless = i >= st.length;
+  var hl = g.ab && g.ab.heal;                          /* 캐릭터 능력: 정해진 단계에 닿으면 하트 1개 */
+  if (hl && hl.indexOf(i) >= 0 && g.hearts < 3 && !g.over){ g.hearts++; g.pop(240, 260, "하트 회복!", "#ff9fc4"); }
+  if (g.endless && g.coinScore == null) g.coinScore = Math.floor(g.score);   /* 무한 모드는 기록용 — 코인은 여기까지의 점수로만 */
 }
 
 /* 공통 베이스 */
@@ -289,7 +292,10 @@ function Base(char){
   this.inv = 0; this.parts = []; this.pops = [];
   this.stars = 0;
 }
-Base.prototype.addScore = function(v){ this.score += v * this.mult; };
+Base.prototype.addScore = function(v){
+  var e = this.ab && this.ab.early;                    /* 캐릭터 능력: 3단계까지 점수를 더 */
+  this.score += v * this.mult * (e && this.stageIdx < 3 ? e : 1);
+};
 Base.prototype.burst = function(x,y,c,n){
   for (var i=0;i<(n||9);i++){
     if (this.parts.length >= 160) return;   /* 입자 상한 — 오래 해도 느려지지 않게 */
@@ -706,8 +712,8 @@ function makeDalyeo(char){
     }
     for (i=0;i<g.gems.length;i++){
       var gm=g.gems[i], pulse=1;   /* 일시정지면 멈춘다 */
-      var gi = gimg("gem");
-      if (gi){ var gw = 28*pulse; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(gi, gm.x-gw/2, gm.y-gw*0.45, gw, gw*0.89); ctx.restore(); }
+      var gi = gimg("ui_star");   /* 점수를 주는 별 — 보석 그림은 재화로 오해해서 바꿨다 */
+      if (gi){ ctx.save(); ctx.translate(gm.x, gm.y); ctx.rotate(-g.ang); dBox(ctx, gi, 0, 0, 30); ctx.restore(); }
       else { starPath(ctx,gm.x,gm.y,12*pulse); fs(ctx,"#ffd45e",OUT,2.5); }
     }
     g.drawFx(ctx);
@@ -2360,7 +2366,7 @@ global.Games = {
       guide:{ click:"터치 = 점프", goal:"달려오는 친구를 뛰어넘어요. 친구를 밟으면 한 번 더 높이 뛰어요.",
         steps:stNames(NN.stages), tip:"높은 울타리는 그냥 점프로는 못 넘어요. 앞의 초록 발판을 먼저 밟으세요." } },
     { key:DD.key, name:DD.name, color:DD.color, desc:DD.desc, hint:DD.hint, make:makeDalyeo,  diff:3, reward:"+300",
-      guide:{ click:"터치하면 방향이 바뀌어요", goal:"자동으로 달리는 동안 벽의 구멍으로 빠져나가요. 단계가 오르면 화면이 통째로 90도씩 돌아가서, 같은 터치가 다른 방향이 돼요.",
+      guide:{ click:"터치하면 방향이 바뀌어요", goal:"자동으로 달리는 동안 벽의 구멍으로 빠져나가며 별을 모아요. 별은 점수가 돼요. 단계가 오르면 화면이 통째로 90도씩 돌아가서, 같은 터치가 다른 방향이 돼요.",
         steps:stNames(DD.stages), tip:"화면이 돌면 손이 아니라 눈을 믿어요. 캐릭터가 가는 쪽이 항상 '앞'이에요." } }
   ],
   util:{ rr:rr, fs:fs, circ:circ, starPath:starPath, ctext:ctext, img:gimg, dBox:dBox }
