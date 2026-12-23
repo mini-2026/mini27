@@ -784,7 +784,10 @@ img.mni{ object-fit:contain }
   .pill.me .meTxt{min-width:52px}
   .pill.me .meTxt b{white-space:nowrap}
   .pill.cur{padding:0 8px}
+  /* 코인·보석 숫자가 길어도 Lv이 반쯤 잘리지 않게 (자리가 모자라면 아래 .tight로 Lv을 숨겨요) */
+  .topbar>.pill.me{flex:none;max-width:none;overflow:visible}
 }
+.topbar.tight .pill.me .meTxt{display:none}
 
 .pill.ipill{ padding:4px 10px; min-width:44px; min-height:36px; display:inline-flex; align-items:center; justify-content:center }
 .pill.ipill img{ height:22px; width:auto; image-rendering:pixelated }

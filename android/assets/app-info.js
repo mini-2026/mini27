@@ -156,7 +156,7 @@
   try { var o = JSON.parse(localStorage.getItem(K) || '{}'); if (o && o.dim === 1) v.dim = 1; if (o && [1, 1.1, 1.2].indexOf(o.size) >= 0) v.size = o.size; } catch (e) { /* 무시 */ }
   function scan() {
     orig = [];
-    var walk = function (rules) { for (var i = 0; i < rules.length; i++) { var r = rules[i]; if (r.cssRules && !r.style) walk(r.cssRules); else if (r.style && /px$/.test(r.style.fontSize || '')) orig.push([r.style, parseFloat(r.style.fontSize)]); } };
+    var walk = function (rules) { for (var i = 0; i < rules.length; i++) { var r = rules[i]; if (r.cssRules && !r.style) walk(r.cssRules); else if (r.style && /px$/.test(r.style.fontSize || '') && (r.selectorText || '').indexOf('#ver') < 0) orig.push([r.style, parseFloat(r.style.fontSize)]); } };
     for (var i = 0; i < document.styleSheets.length; i++) { try { walk(document.styleSheets[i].cssRules || []); } catch (e) { /* 다른 출처 */ } }
   }
   function apply() {
