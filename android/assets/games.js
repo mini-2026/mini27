@@ -28,6 +28,8 @@ function dFoot(ctx, im, x, y, h, flip){
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
   ctx.drawImage(im, -w/2, -h, w, h); ctx.restore();
 }
+/* 판 높이(480 기준)를 화면에 맞춘다 — 길쭉한 폰은 하늘·길이 더 보이고, 게임 세계(480×480)와 규칙은 그대로 */
+function setView(h){ VH = Math.max(680, Math.min(830, Math.round(h))); EXT = VH - FH; }
 function gimg(k){ var i = GIMG[k]; return i && i.complete && i.naturalWidth ? i : null; }
 var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -453,7 +455,7 @@ function makeDalyeo(char){
     var t = clamp(g.traveled / s.dist, 0, 1);
     g.prog = t;
     var speed = lerp(s.sp[0], s.sp[1], t) * c.boost;
-    var steerV = s.st * c.boost * g.ctl;
+    var steerV = s.st * c.boost;   /* 이동 속도 능력은 뺐다 — 빠를수록 구멍을 지나쳐 오히려 점수가 낮았다(12/23 테스트) */
     var gapT  = Math.max(0.85, lerp(s.gt[0], s.gt[1], t) - 0.02*Math.max(0, g.stageIdx-4));
     var gap   = speed * gapT;
     var holeW = lerp(s.hole[0], s.hole[1], t);
@@ -601,6 +603,25 @@ function makeDalyeo(char){
     }
   }
 
+  /* 바닥은 단계마다 한 번만 작은 캔버스에 그려 두고 이어 붙인다 (매번 무늬·그라데이션을 칠하면 느린 폰에서 끊긴다) */
+  function floorTile(k, bg){
+    var im = gimg("fl_" + k), id = k + (im ? 1 : 0);
+    if (g.flT && g.flK === id) return g.flT;
+    var c = document.createElement("canvas"), x = c.getContext("2d");
+    c.width = CW; c.height = im ? im.naturalHeight : 240;
+    function fill(st){ x.fillStyle = st; x.fillRect(0, 0, CW, c.height); }
+    var tg = x.createLinearGradient(0,0,CW,0);
+    tg.addColorStop(0, bg.b); tg.addColorStop(.22, bg.a);
+    tg.addColorStop(.78, bg.a); tg.addColorStop(1, bg.b); fill(tg);
+    if (im){
+      fill(x.createPattern(im, "repeat"));
+      var e = x.createLinearGradient(0,0,CW,0);
+      e.addColorStop(0,"rgba(40,30,25,.18)"); e.addColorStop(.12,"rgba(40,30,25,0)");
+      e.addColorStop(.88,"rgba(40,30,25,0)"); e.addColorStop(1,"rgba(40,30,25,.18)"); fill(e);
+    }
+    g.flT = c; g.flK = id; return c;
+  }
+
   g.drawField = function(ctx){
     var bg = cfg().s.bg || DD.stages[0].bg;
     var ink = bg.ink || OUT, wall = bg.wall;
@@ -639,21 +660,10 @@ function makeDalyeo(char){
     /* 트랙 바닥 — 가운데가 밝고 가장자리로 갈수록 어두워진다 */
     ctx.fillStyle = "rgba(40,30,25,.16)";
     ctx.fillRect(-9, top, 9, hgt); ctx.fillRect(CW, top, 9, hgt);
-    var tg = ctx.createLinearGradient(0,0,CW,0);
-    tg.addColorStop(0, bg.b); tg.addColorStop(.22, bg.a);
-    tg.addColorStop(.78, bg.a); tg.addColorStop(1, bg.b);
-    ctx.fillStyle = tg; ctx.fillRect(0, top, CW, hgt);
     var FLK = { "초원":"meadow", "사막":"desert", "눈밭":"snow", "밤숲":"night", "우주":"space" };
     WALL = "wl_" + FLK[deco];
-    var flm = gimg("fl_" + FLK[deco]);
-    if (flm){
-      if (!g.flPat || g.flPatK !== deco){ g.flPat = ctx.createPattern(flm, "repeat"); g.flPatK = deco; }
-      if (g.flPat){ ctx.fillStyle = g.flPat; ctx.fillRect(0, top, CW, hgt); }
-      var edg = ctx.createLinearGradient(0,0,CW,0);
-      edg.addColorStop(0,"rgba(40,30,25,.18)"); edg.addColorStop(.12,"rgba(40,30,25,0)");
-      edg.addColorStop(.88,"rgba(40,30,25,0)"); edg.addColorStop(1,"rgba(40,30,25,.18)");
-      ctx.fillStyle = edg; ctx.fillRect(0, top, CW, hgt);
-    }
+    var tile = floorTile(FLK[deco], bg), fy = Math.floor(top/tile.height)*tile.height;
+    for (; fy < top + hgt; fy += tile.height) ctx.drawImage(tile, 0, fy, CW, tile.height + 1);
 
     /* 질주선 — 속도는 **달리는 방향**으로 읽혀야 한다.
        예전엔 가로 흰 띠라서 속도가 아니라 줄무늬 얼룩으로 보였다. */
@@ -662,8 +672,8 @@ function makeDalyeo(char){
     ctx.fillStyle = "rgba(255,255,255,.10)";
     for (i=0;i<7;i++) ctx.fillRect(18 + i*48, top, 10, hgt);
     ctx.fillStyle = "rgba(255,255,255,.55)";
-    var dBase = Math.floor((g.py-560)/80)*80;
-    for (i=0;i<18;i++) rr(ctx, CW/2-4, dBase + i*80, 8, 40, 4), ctx.fill();
+    var dBase = Math.floor((g.py-620)/80)*80;
+    for (i=0;i<17;i++) rr(ctx, CW/2-4, dBase + i*80, 8, 40, 4), ctx.fill();
     /* 흐른 거리에 맞춰 흘러가는 짧은 선 — 빠를수록 길어진다 */
     var streak = clamp(60 + g.prog*70, 60, 140);
     ctx.fillStyle = "rgba(255,255,255,.14)";
@@ -681,7 +691,7 @@ function makeDalyeo(char){
     }
     ctx.globalAlpha=1;
 
-    var startY = Math.floor((g.py-540)/42)*42;
+    var startY = Math.floor((g.py-620)/42)*42;
     for (y=startY; y<g.py+420; y+=42){
       var sd=Math.abs(Math.floor(y/42));
       cookie(ctx,0,y,20,sd,wall); cookie(ctx,CW,y,20,sd+2,wall);
@@ -1126,6 +1136,7 @@ function makeEat(char){
     var pool = EA.GOOD.filter(function(d){ return !g.order || d.k !== g.order.k; });
     g.order = pool[Math.floor(Math.random()*pool.length)];
     g.orderN = 2 + Math.floor(Math.random()*3);
+    g.orderSafe = 0.8;
   }
 
   function cfg(){
@@ -1158,6 +1169,8 @@ function makeEat(char){
     var c = cfg(), s = c.s, i;
     g.prog = clamp(g.got / c.need, 0, 1);
     if (g.banner > 0.55) return;
+    g.orderSafe = Math.max(0, (g.orderSafe || 0) - dt);
+    g.flipSafe = Math.max(0, (g.flipSafe || 0) - dt);
 
     /* 번갈아(alt) — 주문을 끝내면 거꾸로, 거꾸로가 끝나면 다음 주문.
        타이머가 아니라 '방금 무엇을 끝냈는가'가 다음 구간을 정한다. */
@@ -1168,7 +1181,7 @@ function makeEat(char){
       } else if (g.flip > 0){
         g.flipT -= dt;
         if (g.flipT <= 0){
-          g.flip = 0;
+          g.flip = 0; g.flipSafe = 0.8;
           newOrder();
           g.pop(FW/2, 150, "주문!", "#FFD45E");
         }
@@ -1181,7 +1194,7 @@ function makeEat(char){
       /* 뒤집히기 1초 전부터 예고 — 바구니 앞 과일이 갑자기 독이 되지 않게 */
       g.warnT = (g.flip <= 0 && g.flipT > 0 && g.flipT <= WARN) ? g.flipT : 0;
       if (g.flipT <= 0){
-        if (g.flip > 0){ g.flip = 0; g.flipT = s.flip.every / c.boost; }
+        if (g.flip > 0){ g.flip = 0; g.flipSafe = 0.8; g.flipT = s.flip.every / c.boost; }
         else { g.flip = 1; g.flipT = s.flip.dur; g.warnT = 0; }
       }
     }
@@ -1235,17 +1248,20 @@ function makeEat(char){
         /* 거꾸로 구간에선 좋은 것과 나쁜 것이 통째로 뒤바뀐다 */
         var harmful = g.flip > 0 ? !it.bad : it.bad;
         if (harmful){
-          if (g.inv <= 0){ g.burst(it.x, it.y, "#FF8D7A", 13); g.combo = 0; g.hurt(); }
+          if (g.flip <= 0 && g.flipSafe > 0) g.burst(it.x, it.y, "#C9D4F0", 7);   /* 거꾸로가 막 끝난 순간의 폭탄은 봐준다 */
+          else if (g.inv <= 0){ g.burst(it.x, it.y, "#FF8D7A", 13); g.hurt(); }
         } else if (s.order && g.order && !it.bad && it.def.k !== g.order.k){
           /* 주문이 아닌 과일.
              4단계부터는 점수만 없는 게 아니라 하트가 깎인다 — 그래야
              "아무거나 받으면 그만"이 아니라 '고르는 게임'이 된다. */
-          g.combo = 0;
-          if (s.orderHurt){
+          if (g.orderSafe > 0){
+            g.burst(it.x, it.y, "#C9D4F0", 7);      /* 주문이 막 바뀐 순간 — 이미 닿던 과일은 봐준다 */
+          } else if (s.orderHurt){
             g.burst(it.x, it.y, "#FF8D7A", 14);
             g.pop(it.x, it.y-24, "주문 아님", "#FF8D7A");
             g.hurt();
           } else {
+            g.combo = 0;
             g.burst(it.x, it.y, "#C9D4F0", 7);
             g.pop(it.x, it.y-24, "주문 아님", "#A8B2C4");
           }
@@ -1403,8 +1419,8 @@ function makeEat(char){
       ctx.strokeStyle = "#B9A7FF"; ctx.lineWidth = on ? 9 : 5;
       ctx.strokeRect(4.5, 4.5-EXT, FW-9, VH-9);
       ctx.globalAlpha = 1;
-      rr(ctx, FW/2-84, 10-EXT, 168, 34, 17); fs(ctx, on ? "#B9A7FF" : "#FFF8EC", OUT, 3);
-      ctext(ctx, on ? "거꾸로! 과일을 피해" : "곧 거꾸로!", FW/2, 27-EXT, 15, on ? "#FFFFFF" : "#7A5FD0", null);
+      rr(ctx, FW/2-134, 10-EXT, 168, 34, 17); fs(ctx, on ? "#B9A7FF" : "#FFF8EC", OUT, 3);
+      ctext(ctx, on ? "거꾸로! 과일을 피해" : "곧 거꾸로!", FW/2-50, 27-EXT, 15, on ? "#FFFFFF" : "#7A5FD0", null);
       ctx.restore();
     }
     /* 'n / 12' 숫자는 없앴다 — 필드 오른쪽 위는 콤보 자리라 글자가 겹쳐 읽혔다.
@@ -1546,13 +1562,20 @@ function makeBattle(char){
     if (u.id === "heal")  g.hearts = Math.min(3, g.hearts+1);
     g.choosing = false; g.lvFx = 1.1;
     g.addScore(200);
+    if (g.pend > 0){ g.pend--; offerUpgrades(); }   /* 한 번에 두 레벨이 올랐으면 카드도 두 번 */
   }
 
-  g.tap = function(){
+  g.tap = function(x, y){
     if (g.over || g.banner > 0.55) return;
     if (g.choosing){
       /* 방향을 바꾸려던 터치가 창이 뜨자마자 카드를 고르지 않게 0.4초는 받지 않는다 */
-      if (g.chooseT >= 0.4) applyUpgrade(g.cards[g.cursor]);
+      if (g.chooseT < 0.4) return;
+      /* 누른 카드로 정한다. 카드 밖을 누르거나 키보드면 지금 표시된 카드 */
+      for (var ci=0; x != null && ci<g.cards.length; ci++){
+        var ty = 150 + EXT/2 + ci*96;
+        if (x >= 40 && x <= FW-40 && y >= ty-9 && y < ty+87){ g.cursor = ci; break; }
+      }
+      applyUpgrade(g.cards[g.cursor]);
       return;
     }
     g.face *= -1;
@@ -1569,7 +1592,8 @@ function makeBattle(char){
     g.exp += 1 + hp;
     if (g.exp >= g.need){
       g.exp -= g.need; g.need = Math.round(g.need*1.5) + 2;
-      g.lv++; offerUpgrades();
+      g.lv++;
+      if (g.choosing) g.pend = (g.pend || 0) + 1; else offerUpgrades();
     }
   }
   function stageDone(){
@@ -1654,7 +1678,7 @@ function makeBattle(char){
     g.cd    = Math.max(0, g.cd - dt);
     g.swing = Math.max(0, g.swing - dt*5);
     g.lvFx  = Math.max(0, g.lvFx - dt);
-    if (g.over) return;
+    if (g.over){ g.choosing = false; return; }
 
     if (g.choosing){                      /* 고르는 동안 세상이 멈춘다 */
       g.curT += dt; g.chooseT += dt;
@@ -1811,7 +1835,7 @@ function makeBattle(char){
          죽지 않는다. 내버려 두면 다시 와서 또 때린다. */
       if (Math.abs(f.x - g.px) < 24 && f.stun <= 0){
         if (g.inv <= 0){
-          g.burst(f.x, GY-18, "#FF8D7A", 13); g.combo = 0; g.hurt();
+          g.burst(f.x, GY-18, "#FF8D7A", 13); g.hurt();
           /* 크게 밀어내고 잠깐 멈춰 세운다. 안 그러면 몸이 겹친 채로
              무적이 풀릴 때마다 또 맞아서 실력과 상관없이 죽는다. */
           f.x += (f.x > g.px ? 1 : -1) * 92;
@@ -1840,7 +1864,7 @@ function makeBattle(char){
           if (b.wind <= 0){
             b.wind = 0; b.atk = 1.9; b.swing = 1;
             if (Math.abs(b.x - g.px) < 46 && g.inv <= 0){
-              g.burst(g.px, GY-24, "#FF8D7A", 15); g.combo = 0; g.hurt();
+              g.burst(g.px, GY-24, "#FF8D7A", 15); g.hurt();
             }
           }
         } else if (Math.abs(b.x - g.px) < 70 && b.atk <= 0){
@@ -2189,7 +2213,7 @@ function makeBattle(char){
       { n:"공격 범위", v:g.wp.type==="shot" ? 1 : clamp(rangeNow()/170,0,1),
         tx:g.wp.type==="shot" ? "화면 끝" : String(Math.round(rangeNow())) }
     ];
-    var cw = 148, gap = 10, x0 = 13;
+    var cw = 144, gap = 10, x0 = 14;
     for (var i=0;i<3;i++){
       var sx = x0 + i*(cw+gap), sy = y+62;
       ctx.font='600 13px "IBM Plex Sans KR", system-ui, sans-serif';
@@ -2300,7 +2324,7 @@ function makeBattle(char){
     if (g.choosing){
       ctx.fillStyle="rgba(28,20,34,.86)"; ctx.fillRect(0,-EXT,FW,VH);
       ctext(ctx, "Lv." + g.lv + " 강화 선택", FW/2, 86-EXT/2, 28, "#FFD45E", OUT);
-      ctext(ctx, "터치하면 반짝이는 카드로 정해져요", FW/2, 118-EXT/2, 15, "#FFFFFF", null);
+      ctext(ctx, "원하는 카드를 터치하세요", FW/2, 118-EXT/2, 15, "#FFFFFF", null);
       for (i=0;i<g.cards.length;i++){
         var u = g.cards[i], cy = 150-EXT/2 + i*96, on = (i === g.cursor);
         ctx.save();
@@ -2324,7 +2348,7 @@ function makeBattle(char){
 function stNames(st){ return st.map(function(s,i){ return (i+1)+"단계 " + s.nm + " — " + s.tg; }); }
 
 global.Games = {
-  FW:FW, FH:VH,
+  FW:FW, setView:setView,
   list:[
     { key:MJ.key, name:MJ.name, color:MJ.color, desc:MJ.desc, hint:MJ.hint, make:makeBattle,  diff:1, reward:"+420",
       guide:{ click:"터치 = 걷는 방향 바꾸기", goal:"공격은 자동으로 나가요. 방향만 정하면 돼요. 무기는 새 게임을 시작할 때마다 무작위로 정해지고, 그 판 내내 그대로예요.",

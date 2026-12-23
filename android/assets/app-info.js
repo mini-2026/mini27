@@ -19,7 +19,7 @@
     if (!online()) return "미리보기에서는 새 버전을 확인하지 않아요";
     if (checking) return "새 버전을 확인하는 중이에요…";
     if (hasNew()) return "새 버전(v" + latest + ")이 나왔어요";
-    if (failed) return "새 버전을 확인하지 못했어요. 인터넷 연결을 확인해 주세요.";
+    if (failed) return "확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.";
     if (!latest) return "새 버전 확인을 눌러 주세요.";
     return "지금 쓰는 버전이 최신이에요";
   }
