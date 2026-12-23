@@ -85,7 +85,7 @@ function sanitize(o){
     if (isObj(o.cos) && own(o.cos, id) && d.owned[id]) d.cos[id] = cleanCos(o.cos[id]);
   });
   d.owned.dog = true;
-  if (typeof o.active === "string" && d.owned[o.active]) d.active = o.active;
+  if (typeof o.active === "string" && own(d.owned, o.active)) d.active = o.active;
   if (!d.cos[d.active]) d.cos[d.active] = freshCos();
   if (!d.lv[d.active]) d.lv[d.active] = { lv:1, exp:0 };
   if (isObj(o.bought)) Chars.SLOTS.forEach(function(s){
@@ -128,13 +128,17 @@ function load(){
   }catch(e){ o = null; }
   S = sanitize(o && o.v ? o : null);
 }
-var saveT = 0;
-function save(){
-  clearTimeout(saveT);
-  saveT = setTimeout(function(){
-    try{ localStorage.setItem("mgh_save", JSON.stringify(S)); }catch(e){}
-  }, 350);
+var saveT = 0, wiped = false, saveWarned = false;
+function save(){ clearTimeout(saveT); saveT = setTimeout(flush, 350); }
+/* 미뤄 둔 저장을 지금 끝낸다 — 판이 끝난 직후 앱을 닫아도 보상·기록이 남게 */
+function flush(){
+  if (!saveT || wiped) return;
+  clearTimeout(saveT); saveT = 0;
+  try{ localStorage.setItem("mgh_save", JSON.stringify(S)); }
+  catch(e){ if (!saveWarned){ saveWarned = true; toast("기록을 저장하지 못했어요. 휴대폰 저장 공간을 확인해 주세요", true); } }
 }
+window.addEventListener("pagehide", flush);
+document.addEventListener("visibilitychange", function(){ if (document.hidden) flush(); });
 function activeChar(){ return Chars.byId(S.active); }
 function activeCos(){ S.cos[S.active] = fixCos(S.cos[S.active]); return S.cos[S.active]; }
 function lvOf(id){ if (!own(S.lv, id)) S.lv[id] = { lv:1, exp:0 }; return S.lv[id]; }
@@ -156,7 +160,7 @@ var STAR_BY_R = { N:2, R:3, E:4, L:5 };
          그 코드에서 뽑아 쓴다. 어느 마디를 잘라 들어도 안 어긋난다.
    효과음도 전부 2~3겹으로 쌓았다(음 + 잡음 + 스윕). */
 var Snd = (function(){
-  var ac = null, sfxG = null, bgmG = null, comp = null, bgmLP = null, anSfx = null, anBgm = null;
+  var resting = false, ac = null, sfxG = null, bgmG = null, comp = null, bgmLP = null, anSfx = null, anBgm = null;
 
   /* C4를 0으로 둔 반음 오프셋 → 주파수 */
   function hz(semi){ return 261.6256 * Math.pow(2, semi/12); }
@@ -181,7 +185,7 @@ var Snd = (function(){
         applyVol();
       }catch(e){ ac = null; }
     }
-    if (ac && ac.state === "suspended"){ try{ ac.resume(); }catch(e){} }
+    if (ac && ac.state === "suspended" && !document.hidden && !resting){ try{ ac.resume(); }catch(e){} }
     return ac;
   }
   function applyVol(){
@@ -369,6 +373,8 @@ var Snd = (function(){
     stopMusic: stop,
     refresh: applyVol,
     warm:   function(){ ctx(); },
+    rest:   function(){ resting = true; if (ac && ac.state === "running"){ try{ ac.suspend(); }catch(e){} } },   /* 화면을 떠나면 소리를 멈춘다 */
+    wake:   function(){ resting = false; if (ac) ctx(); },
     /* QA 전용 — 소리는 귀로 확인할 수 없으니 두 버스의 진폭이라도 숫자로 읽는다.
        "배경음악이 정말 나오고 있는가"를 추측이 아니라 측정으로 답하기 위한 것. */
     _peak:  function(){
@@ -388,12 +394,17 @@ function buzz(ms){ if (S.set.vib && navigator.vibrate){ try{ navigator.vibrate(m
 /* 친구 랭킹·로그인은 쓰지 않아 걷어냈다(12/17 테스트). 기록은 이 기기에만 저장한다. */
 
 /* ───────── 토스트 ───────── */
-var toastT = 0;
-function toast(msg){
+var toastT = 0, toastQ = [];
+/* 한꺼번에 온 알림(미션·업적·레벨 업)은 차례로 보여 준다 */
+var toastBag = null, toastTop = false;
+function toast(msg, urgent){
   var t = $("#toast");
+  if (urgent){ clearTimeout(toastT); toastT = 0; }          /* 꼭 봐야 하는 안내는 바로 */
+  else if (toastBag){ toastBag.push(msg); return; }         /* 판이 끝날 때 온 알림은 결과 카드에 모은다 */
+  toastTop = toastT ? toastTop : !!urgent;
+  if (toastT){ if (t.textContent !== msg && toastQ.indexOf(msg) < 0 && toastQ.length < 6) toastQ.push(msg); return; }
   t.textContent = msg; t.hidden = false;
-  clearTimeout(toastT);
-  toastT = setTimeout(function(){ t.hidden = true; }, msg.length > 60 ? 7000 : 1900);
+  toastT = setTimeout(function(){ toastT = 0; t.hidden = true; if (toastQ.length) toast(toastQ.shift()); }, urgent ? 4000 : msg.length > 60 ? 7000 : 1700);
 }
 
 /* ───────── 별 아이콘 ───────── */
@@ -413,6 +424,7 @@ var cur = "", hist = [];
 function go(name, push){
   if (name === cur) return;
   if (cur === "game") stopGame();
+  if (name === "game" && !(toastT && toastTop)){ clearTimeout(toastT); toastT = 0; toastQ = []; $("#toast").hidden = true; }   /* 남은 알림이 판을 가리지 않게 */
   if (push !== false && cur && cur !== "game") hist.push(cur);
   cur = name;
   document.body.setAttribute("data-screen", name);   /* 가로 화면에서 게임 중 상단바를 숨기는 데 쓴다 */
@@ -467,6 +479,7 @@ function leaveGame(then){
   });
 }
 /* 브라우저는 첫 손가락이 닿기 전엔 소리를 안 내 준다. 그 순간에 로비 곡을 건다. */
+document.addEventListener("pointerdown", function(){ Snd.wake(); }, { passive:true });
 document.addEventListener("pointerdown", function once(){
   document.removeEventListener("pointerdown", once);
   Snd.warm();
@@ -482,19 +495,28 @@ $("#btnBack").addEventListener("click", function(){
 });
 
 window.addEventListener("charsready", function(){ try{ refreshAll(); }catch(e){} });
+/* 상단 바 숫자 — 10만부터는 줄여 써서 바가 넘치지 않게 */
+function short(n){
+  if (n < (window.innerWidth <= 380 ? 1e4 : 1e5)) return n.toLocaleString();
+  var u = n < 1e8 ? 1e4 : 1e8, v = n / u;
+  return (v < 100 ? Math.floor(v*10)/10 : Math.floor(v)).toLocaleString() + (u === 1e4 ? "만" : "억");
+}
 function refreshAll(){
-  $("#coinN").textContent = S.coins.toLocaleString();
-  $("#gemN").textContent  = S.gems.toLocaleString();
+  $("#coinN").textContent = short(S.coins); $("#coinN").parentNode.setAttribute("aria-label", "코인 " + S.coins.toLocaleString());
+  $("#gemN").textContent  = short(S.gems);  $("#gemN").parentNode.setAttribute("aria-label", "보석 " + S.gems.toLocaleString());
   $("#meLv").textContent  = "Lv." + lvOf(S.active).lv;
   Chars.paint($("#meAvatar"), activeChar(), activeCos(), { scale:.82, shadow:false, bg:false });
   if (cur === "lobby") renderLobby();
 }
 
+/* 등급 글씨 — 밝은 바탕(일반·희귀·전설)은 진갈색이라야 읽힌다 */
+function rarInk(k){ return k === "E" ? "#fff" : "#2f231b"; }
+
 /* ───────── 로비 ───────── */
 function renderLobby(){
   var c = activeChar(), L = lvOf(c.id);
   $("#heroCharName").textContent = c.n;
-  var r = $("#heroCharRar"); r.textContent = c.rar.name; r.style.background = c.rar.color;
+  var r = $("#heroCharRar"); r.textContent = c.rar.name; r.style.background = c.rar.color; r.style.color = rarInk(c.r);
   $("#heroStars").innerHTML = starsHTML(STAR_BY_R[c.r]);
   var need = expNeed(L.lv);
   $("#heroExp").style.width = Math.round(Math.min(1, L.exp/need)*100) + "%";
@@ -597,7 +619,7 @@ function renderDetail(){
   var m = totalMult(c);
   var rows = [
     ["점수 배율", "×" + m.toFixed(2),       (m-0.95)/0.7],
-    ["조작",      "×" + c.ctl.toFixed(2),   (c.ctl-0.9)/0.3],
+    ["이동 속도", "×" + c.ctl.toFixed(2),   (c.ctl-0.9)/0.3],
     ["레벨",      "Lv." + L.lv,             L.lv/20],
     ["등급",      c.rar.name,               {N:.25,R:.5,E:.75,L:1}[c.r]]
   ];
@@ -605,7 +627,7 @@ function renderDetail(){
     return '<div class="stat"><span class="lb">'+x[0]+'</span>' +
       '<span class="bar"><i style="width:'+Math.round(Math.max(.08,Math.min(1,x[2]))*100)+'%"></i></span>' +
       '<span class="vl">'+x[1]+'</span></div>';
-  }).join("");
+  }).join("") + '<p class="statNote">이동 속도는 무찔무찔·받아받아에 적용돼요</p>';
   var ab = Chars.abil(c.id);
   $("#detAbil").innerHTML = '<b>'+ab.t+'</b><span>'+ab.d+'</span>';
   var btn = $("#btnEquipChar");
@@ -624,7 +646,7 @@ $("#btnToCostume").addEventListener("click", function(){ go("costume"); });
 function renderGacha(){
   $("#odds").innerHTML = Object.keys(Chars.RARITY).map(function(k){
     var r = Chars.RARITY[k];
-    return '<span style="background:'+r.color+'">'+r.name+' '+r.odds+'%</span>';
+    return '<span style="background:'+r.color+';color:'+rarInk(k)+'">'+r.name+' '+r.odds+'%</span>';
   }).join("");
   if (gachaLast) Chars.paint($("#gachaChar"), gachaLast, freshCos(), { scale:1.35 });
   else { gachaImg("idle"); if (!GCI.out){ GCI.out = new Image(); GCI.out.src = "img/gm_out.webp"; } }   /* 나오는 그림도 미리 받아 둔다 */
@@ -641,9 +663,12 @@ function gachaImg(k){
   var s = W*0.98 / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth*s, h = im.naturalHeight*s;
   x.drawImage(im, (W-w)/2, (H-h)/2, w, h);
 }
+/* 받침에 맞춘 을/를 */
+function eul(w){ var c = w.charCodeAt(w.length-1) - 0xAC00; return w + (c >= 0 && c < 11172 ? (c % 28 ? "을" : "를") : "을(를)"); }
+function lack(need){ toast("코인이 " + (need - S.coins).toLocaleString() + "개 모자라요. 게임을 하면 모을 수 있어요"); }
 function doGacha(times){
   var cost = times === 10 ? 2700 : 300;
-  if (S.coins < cost){ toast("코인이 부족해요 (" + cost.toLocaleString() + " 필요)"); return; }
+  if (S.coins < cost){ lack(cost); return; }
   S.coins -= cost;
   var got = [], news = 0, bestR = "N", order = { N:0, R:1, E:2, L:3 };
   for (var i=0;i<times;i++){
@@ -656,7 +681,7 @@ function doGacha(times){
   var show = got.reduce(function(a,b){ return order[b.r] >= order[a.r] ? b : a; }, got[0]);
   gachaLast = show; gachaImg("out");
   var msg = times === 10
-    ? ("10번 뽑기 완료! 새 친구 " + news + "명 · 최고 " + Chars.RARITY[bestR].name)
+    ? ("10번 뽑기 완료! 새 친구 " + news + "명 · 최고 " + Chars.RARITY[bestR].name + (news < 10 ? " · 보석 +" + (10-news)*5 : ""))
     : (show.rar.name + " " + show.n + (news ? " — 새 친구!" : " · 중복이라 보석 +5"));
   /* 캡슐이 먼저 나오고, 누구인지는 친구가 보일 때 같이 알려 준다 */
   $("#gachaMsg").textContent = "캡슐이 나왔어요!";
@@ -667,6 +692,7 @@ function doGacha(times){
   }, 700);
   Snd.get();
   save(); refreshAll(); checkAch();
+  if (!$("#pickGrid").hidden) renderFriendPick();
 }
 $("#btnGacha").addEventListener("click", function(){ doGacha(1); });
 $("#btnGacha10").addEventListener("click", function(){ doGacha(10); });
@@ -689,8 +715,8 @@ function renderFriendPick(){
 }
 function pickChar(c){
   if (S.owned[c.id]) return;
-  if (S.gems < PICK_GEM){ toast("보석이 부족해요 (" + PICK_GEM + " 필요)"); return; }
-  ask(c.n + " 데려올까요?", "보석 " + PICK_GEM + "개를 써요", "데려오기", "취소").then(function(ok){
+  if (S.gems < PICK_GEM){ toast("보석이 " + (PICK_GEM - S.gems) + "개 모자라요. 업적·신기록으로 받아요"); return; }
+  ask(eul(c.n) + " 데려올까요?", "보석 " + PICK_GEM + "개를 써요.", "데려오기", "취소").then(function(ok){
     if (!ok || S.owned[c.id] || S.gems < PICK_GEM) return;
     S.gems -= PICK_GEM; S.owned[c.id] = true; S.cos[c.id] = freshCos(); lvOf(c.id);
     gachaLast = c; Chars.paint($("#gachaChar"), c, freshCos(), { scale:1.35 });
@@ -733,7 +759,7 @@ function renderCostume(){
       if (item.p === 0 || S.bought[key]){            /* 누를 때 보유 여부를 다시 확인 */
         mine[cosSlot] = item.id; save(); refreshAll(); renderCostume(); return;
       }
-      if (S.coins < item.p){ toast("코인이 부족해요"); return; }
+      if (S.coins < item.p){ lack(item.p); return; }
       buy(item, key).then(function(ok){
         if (!ok) return;
         mine[cosSlot] = item.id; save(); refreshAll(); renderCostume();
@@ -768,11 +794,11 @@ $("#btnCosReset").addEventListener("click", function(){
 /* ───────── 상점 ───────── */
 /* 구매는 확인 창을 거친다. 확인을 누른 순간에 보유·코인을 다시 확인해 두 번 빠지지 않게 */
 function buy(item, key){
-  return ask(item.n + "을(를) 살까요?", "코인 " + item.p.toLocaleString() + "개를 써요.", "사기", "취소")
+  return ask(eul(item.n) + " 살까요?", "코인 " + item.p.toLocaleString() + "개를 써요.", "사기", "취소")
     .then(function(ok){
       if (!ok) return false;
       if (S.bought[key]) return true;
-      if (S.coins < item.p){ toast("코인이 부족해요"); return false; }
+      if (S.coins < item.p){ lack(item.p); return false; }
       S.coins -= item.p; S.bought[key] = true;
       save(); refreshAll(); toast(item.n + " 구매!");
       return true;
@@ -802,7 +828,7 @@ function renderShop(){
       Chars.paintCostume(row.querySelector("canvas"), slot.key, item.id);
       row.addEventListener("click", function(){
         if (S.bought[key]){ cosSlot = slot.key; detailId = S.active; go("costume"); return; }
-        if (S.coins < item.p){ toast("코인이 부족해요"); return; }
+        if (S.coins < item.p){ lack(item.p); return; }
         buy(item, key).then(function(ok){ if (ok) renderShop(); });
       });
       host.appendChild(row);
@@ -816,7 +842,7 @@ var MISSION_POOL = [
   { id:"coin500",t:"코인 500 모으기",     target:500, reward:200, kind:"coins" },
   { id:"combo5", t:"5콤보 달성하기",      target:5,   reward:250, kind:"combo" },
   { id:"stage3", t:"3단계까지 가기",      target:3,   reward:220, kind:"stage" },
-  { id:"star20", t:"별 20개 모으기",      target:20,  reward:180, kind:"stars" }
+  { id:"star20", t:"받기·밟기·잡기 합쳐서 20번 성공하기",      target:20,  reward:180, kind:"stars" }
 ];
 var ACH = [
   { id:"first",   t:"첫 플레이",   d:"미니게임 1번 하기",  gem:10, chk:function(){ return S.stats.plays>=1; } },
@@ -835,7 +861,10 @@ function todayN(){ var d=new Date(); return d.getFullYear()*10000+(d.getMonth()+
 function ensureMissions(){
   if (S.missions.date === today() && S.missions.items.length) return;
   /* 기기 날짜를 되돌려도 지난 날 미션을 다시 만들지 않는다 */
-  if (S.missions.items.length && todayN() < S.missions.day) return;
+  /* 단, 저장된 날이 내일보다 더 뒤면 기기 날짜가 잘못됐던 것이라 오늘 미션으로 다시 만든다 */
+  var tm = new Date(); tm.setDate(tm.getDate() + 1);
+  var tmN = tm.getFullYear()*10000 + (tm.getMonth()+1)*100 + tm.getDate();
+  if (S.missions.items.length && todayN() < S.missions.day && S.missions.day <= tmN) return;
   var seed = today().split("-").reduce(function(a,b){ return a+(+b); }, 0);
   var pool = MISSION_POOL.slice(), picked = [];
   for (var i=0;i<3 && pool.length;i++) picked.push(pool.splice((seed*(i+3)) % pool.length, 1)[0]);
@@ -1034,6 +1063,7 @@ $("#setVib").addEventListener("change", function(e){ S.set.vib = e.target.checke
 $("#btnReset").addEventListener("click", function(){
   ask("정말 초기화할까요?", "캐릭터·코인·기록이 모두 사라져요.", "초기화", "취소").then(function(ok){
     if (!ok) return;
+    wiped = true;
     try{ localStorage.removeItem("mgh_save"); }catch(e){}
     location.reload();
   });
@@ -1044,7 +1074,25 @@ var cv = $("#cv"), ctx = cv.getContext("2d"), dpr = 1, G = null, raf = 0, last =
 var prevStars = 0, prevHearts = 3, prevCombo = 0, comboPop = 0;
 var COMBO_POP = 0.26, comboBig = 0, bonusT = 0, bonusTxt = "";   /* 콤보가 오를 때 커졌다 돌아오는 시간(초) */
 var COMBO_D   = 7;      /* 콤보 글씨 두께(px) — 압출 깊이 */
-function fitCanvas(){ dpr = Math.min(window.devicePixelRatio||1, 2); cv.width = LW*dpr; cv.height = LH*dpr; }
+/* 화면에 남은 자리를 재서 판의 비율·크기를 정한다. 폰마다 세로 길이가 달라도 찌그러지거나 잘리지 않는다 */
+function fitCanvas(){
+  dpr = Math.min(window.devicePixelRatio||1, 2);
+  var cab = $(".cabinet"), bar = $(".playBar");
+  if (cur === "game" && bar.offsetHeight){
+    var st = getComputedStyle($("#app")), B = cab.offsetWidth - cab.clientWidth;   /* B: 판 테두리 양쪽 합 */
+    var aw = $("#app").clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - B;
+    var ah = window.innerHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - bar.offsetHeight - 6 - B;
+    if (aw > 40 && ah > 40){
+      LH = Math.max(840, Math.min(990, Math.floor(LW * ah / aw)));
+      FH = LH - 160; Games.setView(FH);
+      var k = Math.min(aw / LW, ah / LH);
+      cab.style.width = Math.round(LW*k + B) + "px"; cab.style.height = Math.round(LH*k + B) + "px";
+      bar.style.width = cab.style.width;
+    }
+  }
+  if (cv.width !== LW*dpr || cv.height !== LH*dpr){ cv.width = LW*dpr; cv.height = LH*dpr; }
+  if (G && cur === "game") render();
+}
 fitCanvas(); window.addEventListener("resize", fitCanvas);
 
 function startGame(key){
@@ -1068,7 +1116,7 @@ function startGame(key){
   $("#gameHint").textContent = def.hint;
   Snd.warm();
   Snd.musicFor(key);
-  go("game");
+  go("game"); fitCanvas();
   if (!raf) raf = requestAnimationFrame(frame);
 }
 function stopGame(){ if (raf){ cancelAnimationFrame(raf); raf = 0; } G = null; paused = false; $("#pauseMenu").hidden = true; }
@@ -1086,6 +1134,7 @@ $("#pmRestart").addEventListener("click", function(){ if (G){ var k = G.def.key;
 $("#pmQuit").addEventListener("click", function(){ if (G){ stopGame(); go("pick", false); } });
 /* 다른 앱으로 가거나 화면이 꺼지면 자동으로 멈춘다 */
 document.addEventListener("visibilitychange", function(){
+  if (document.hidden) Snd.rest(); else Snd.wake();
   if (document.hidden && G && !G.over && cur === "game") setPause(true);
 });
 window.addEventListener("blur", function(){ if (G && !G.over && cur === "game") setPause(true); });
@@ -1097,19 +1146,23 @@ window.addEventListener("blur", function(){ if (G && !G.over && cur === "game") 
   try{ if (screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(function(){}); }catch(e){}
 })();
 $("#btnPause").addEventListener("click", function(){ if (G && !G.over) setPause(!paused); });
-function tap(){
+function tap(x, y){
   if (!G || G.over) return;
   if (paused){ setPause(false); return; }
-  G.tap(); Snd.tap();
+  G.tap(x, y); Snd.tap();
 }
 function release(){ if (G && !G.over && G.release) G.release(); }
-cv.addEventListener("pointerdown", function(e){ e.preventDefault(); tap(); });
+cv.addEventListener("pointerdown", function(e){
+  e.preventDefault();
+  var r = cv.getBoundingClientRect();
+  tap((e.clientX - r.left) * LW / r.width, (e.clientY - r.top) * LH / r.height - FY);
+});
 cv.addEventListener("pointerup",     function(e){ e.preventDefault(); release(); });
 cv.addEventListener("pointercancel", function(){ release(); });
 cv.addEventListener("pointerleave",  function(){ release(); });
 var keyHeld = false;
 window.addEventListener("keydown", function(e){
-  if (cur !== "game") return;
+  if (cur !== "game" || !$("#modal").hidden || (window.MiniInfo && MiniInfo.isOpen())) return;
   if (e.code === "Space" || e.code === "Enter" || e.key === " "){
     e.preventDefault();
     if (!keyHeld){ keyHeld = true; tap(); }
@@ -1129,6 +1182,7 @@ function frame(now){
   G.update(dt);
 
   if (G.stars > prevStars){ Snd.get(); prevStars = G.stars; }
+  if (G.hearts > prevHearts) prevHearts = G.hearts;
   if (G.hearts < prevHearts){ Snd.hit(); buzz(70); prevHearts = G.hearts; }
   if (G.combo > prevCombo) comboPop = COMBO_POP;
   if (G.combo >= 10 && Math.floor(G.combo/10) > Math.floor(prevCombo/10)) comboBonus();
@@ -1154,7 +1208,7 @@ function comboBonus(){
 var FEVER_N = 22, FEVER_T = 6;
 function feverTick(dt){
   var g = G, ab = g.ab || {};
-  if (g.over) return;
+  if (g.over || g.choosing) return;      /* 강화 카드를 고르는 동안은 피버 시간도 멈춘다 */
   if (g.feverIn > 0) g.feverIn = Math.max(0, g.feverIn - dt);
   if (g.feverT > 0){
     g.feverT = Math.max(0, g.feverT - dt);
@@ -1201,8 +1255,6 @@ function drawFever(){
     U.ctext(ctx, "피버 타임!", LW/2, FY+FH*0.36, 46, "#ffd45e", OUT);
     U.ctext(ctx, "점수 ×" + m, LW/2, FY+FH*0.36+44, 22, "#fff", OUT);
     ctx.restore();
-  } else {
-    U.ctext(ctx, "피버 ×" + m + " · " + Math.ceil(g.feverT) + "초", LW/2, FY+28, 18, "#ffd45e", OUT);
   }
 }
 
@@ -1229,6 +1281,7 @@ function finish(){
   L.exp += exp;
   while (L.exp >= expNeed(L.lv)){ L.exp -= expNeed(L.lv); L.lv++; lvUp++; }
 
+  toastBag = [];
   ensureMissions();
   missionProgress("plays", 1);
   missionProgress("coins", coins);
@@ -1236,8 +1289,11 @@ function finish(){
   missionProgress("stage", g.stageIdx+1, true);
   missionProgress("stars", g.stars);
 
-  save(); refreshAll(); checkAch();
+  save(); refreshAll(); checkAch(); flush();
   if (lvUp){ Snd.lvup(); toast(c.n + " 레벨 업! Lv." + L.lv); }
+  var gotEl = $("#resGot"), bag = toastBag; toastBag = null;
+  gotEl.innerHTML = ""; gotEl.hidden = !bag.length;
+  bag.forEach(function(m){ var x = document.createElement("span"); x.textContent = m; gotEl.appendChild(x); });
 
   $("#resultTitle").textContent = isBest ? "신기록!" : "게임 종료";
   $("#resScore").textContent = score.toLocaleString();
@@ -1259,10 +1315,15 @@ function finish(){
   }).join("");
   lastShare = "미니27 " + g.def.name + " " + score.toLocaleString() + "점" +
     (" · " + g.bestCombo + "콤보") +
-    " · " + reached + "까지. 이겨볼래?";
+    " · " + reached + "까지. 이겨 보세요!";
   lastGameKey = g.key;
-  go("result");
+  go("result"); resultAt = Date.now();
 }
+/* 끝나는 순간 연타하던 손이 결과 화면 버튼까지 누르지 않게 0.6초만 막는다 */
+var resultAt = 0;
+document.addEventListener("click", function(e){
+  if (cur === "result" && Date.now() - resultAt < 600){ e.stopPropagation(); e.preventDefault(); }
+}, true);
 var lastGameKey = "dalyeo", lastShare = "";
 $("#btnRetry").addEventListener("click", function(){ startGame(lastGameKey); });
 $("#btnShare").addEventListener("click", function(){
@@ -1327,8 +1388,10 @@ function drawHUD(){
   ctx.textAlign="right"; ctx.textBaseline="middle"; ctx.fillStyle=OUT;
   ctx.fillText(Math.floor(G.score).toLocaleString(), 456, 31);
 
-  U.rr(ctx,18,60,196,32,14); U.fs(ctx, G.def.color, OUT, 3);
-  U.ctext(ctx, G.stageName, 116, 77, 17, "#fff", null);
+  /* 피버 중에는 이 칸에 남은 시간을 보여 준다 — 판 위에 쓰면 '거꾸로' 안내·우두머리 체력을 가렸다 */
+  var fv = G.feverT > 0;
+  U.rr(ctx,18,60,196,32,14); U.fs(ctx, fv ? "#ffd45e" : G.def.color, OUT, 3);
+  U.ctext(ctx, fv ? "피버 ×" + ((G.ab && G.ab.fMul) || 2) + " · " + Math.ceil(G.feverT) + "초" : G.stageName, 116, 77, 17, OUT, null);
 
   U.rr(ctx,226,62,240,26,13); U.fs(ctx,"#e6ddd2",OUT,3);
   if (G.prog > 0.015){
@@ -1444,7 +1507,7 @@ window.onBackKey = function(){
   return false;
 };
 window.onInfoOpen = function(){ if (G && !G.over && cur === "game") setPause(true); };
-window.onAppPause = function(){ if (G && !G.over && cur === "game") setPause(true); };
+window.onAppPause = function(){ flush(); Snd.rest(); if (G && !G.over && cur === "game") setPause(true); };
 load();
 ensureMissions();
 refreshAll();

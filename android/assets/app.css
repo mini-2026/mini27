@@ -28,7 +28,7 @@ canvas{display:block}
   display:flex;flex-direction:column;
   padding-left:max(16px,env(safe-area-inset-left,0px));
   padding-right:max(16px,env(safe-area-inset-right,0px));
-  padding-block:10px 94px;
+  padding-block:max(10px,env(safe-area-inset-top,0px)) 94px;
 }
 
 /* ── 상단 바 ── */
@@ -790,8 +790,8 @@ img.mni{ object-fit:contain }
 .pill.ipill img{ height:22px; width:auto; image-rendering:pixelated }
 
 /* ══ 17.7 로비 새 디자인 — 초원 장면 위에 캐릭터, 노란 게임 버튼 하나 ══ */
-[data-screen="lobby"]{ display:flex; flex-direction:column; gap:14px }
-[data-screen="lobby"][hidden]{ display:none }
+.screen[data-screen="lobby"]{ display:flex; flex-direction:column; gap:14px }
+.screen[data-screen="lobby"][hidden]{ display:none }
 .lbScene{
   position:relative; border:4px solid var(--outline); border-radius:26px; overflow:hidden;
   box-shadow:0 5px 0 var(--outline);
@@ -884,14 +884,14 @@ body:has(#nav[hidden]) #ver{display:none}
 .sndBtn.off .x{display:inline}
 .sndBtn.off .w{display:none}
 .sndBtn.off{opacity:.7}
-body[data-screen="game"] #app{padding:6px max(4px,env(safe-area-inset-right,0px)) 8px max(4px,env(safe-area-inset-left,0px));min-height:100dvh;height:100dvh}
+body[data-screen="game"] #app{max-width:760px;padding:max(6px,env(safe-area-inset-top,0px)) max(4px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));min-height:100vh;min-height:100dvh;height:100vh;height:100dvh}
 body[data-screen="game"] #topbar{display:none}
 body[data-screen="game"] .play{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0}
-body[data-screen="game"] .playBar{justify-content:flex-start;gap:8px}
+body[data-screen="game"] .playBar{justify-content:flex-start;gap:8px;margin:0 auto;max-width:100%}
 body[data-screen="game"] .hintInline{display:none}
 body[data-screen="game"] .cabinet{
   width:min(100%, calc((100vh - 70px) * .5714)); width:min(100%, calc((100dvh - 70px) * .5714));
-  margin:auto; border-width:3px; border-radius:16px;
+  margin:auto; border-width:3px; border-radius:16px; flex:none; max-width:100%;
 }
 
 /* 버전 표시 — 모든 앱·게임 공통(크기·모양·색 같게, 12/13). 평소: 흰 알약 / 업데이트 필요: 연노랑 바탕+노란 테두리 */
@@ -965,3 +965,41 @@ body:has(#nav[hidden]) #ver,body[data-screen="game"] #ver,body[data-screen="resu
 .pickCell canvas{width:52px;height:52px}
 .pickNone{grid-column:1/-1;text-align:center;margin:8px 0}
 [data-screen="gacha"] .pickBtn{white-space:nowrap;font-size:17px;min-height:54px;background:var(--cream);border:4px solid var(--outline);box-shadow:0 5px 0 var(--outline);color:var(--outline)}
+
+/* 1.0.4 테스터 3명 점검 */
+@media (max-height:760px){
+  .screen[data-screen="lobby"]{ gap:10px }
+  .lbScene{ padding:12px 12px 24px } .lbScene .tagline{ margin-top:8px } .lbScene .heroChar{ width:min(190px,58%) }
+  .lbInfo{ margin-top:-26px; padding:8px 14px; gap:3px }
+  .big.primary.lbPlay{ min-height:60px } .lbQuick button{ min-height:48px }
+}
+body:not([data-screen="lobby"]) .pill.me{ display:none }
+@media (max-width:340px){ .topbar .pill{ padding:0 6px; gap:4px } .topbar{ gap:4px } .topbar .pill.cur b{ font-size:13px } }
+.nav button span{ font-size:12px; color:#6b5c50 }
+.odds span,.dexRar,#heroCharRar{ text-shadow:none }
+#btnGacha10{ white-space:normal !important; line-height:1.2 }
+.gSteps{ list-style:none; padding-left:0 }
+.legalRow{ align-items:center }
+@media (max-height:860px){
+  .resultCard{ padding-top:10px !important; padding-bottom:12px !important }
+  .resultChar{ width:92px; height:92px; margin:0 } .bigScore{ font-size:38px }
+  .rewards{ margin:6px 0 8px } .resRows{ display:grid; grid-template-columns:1fr 1fr; gap:6px }
+  .resRow{ padding:7px 9px; font-size:12px }
+  .screen[data-screen="result"]{ gap:10px } .screen[data-screen="result"] .title{ margin:0 }
+}
+.r-N .dexRar,.r-R .dexRar,.r-L .dexRar{ color:#2f231b }
+@media (max-height:640px){ .resultChar{ width:64px; height:64px } .scoreLabel{ display:none } .rw2{ padding-block:4px !important } .screen[data-screen="result"] .title{ font-size:18px } }
+.topbar>.pill.me{ justify-content:flex-start }
+.pill.me .meTxt{ min-width:0 !important }
+.toast{ width:max-content; max-width:min(88vw,420px) }
+@media (max-height:680px){ .lbScene .tagline{ display:none } .lbScene .heroChar{ width:min(150px,46%) } .lbScene{ padding-bottom:20px } .lbScene .logo{ font-size:36px } }
+@media (max-width:380px){ .pill.me .meTxt{ display:none } }
+.statNote{ margin:2px 0 0; font-size:12px; color:#6b5c50; text-align:center }
+.resGot{ display:flex; flex-wrap:wrap; gap:4px 6px; justify-content:center; margin:0 }
+.resGot[hidden]{ display:none }
+.resGot span{ background:#fff0c2; color:#4a3a2e; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:600 }
+@media (max-width:380px){ .topbar{ gap:4px } .topbar .pill{ padding:0 6px } .topbar .pill.cur{ gap:4px } }
+@media (max-height:820px) and (max-width:400px){ .lbScene .heroChar{ width:min(220px,66%) } }
+@media (max-height:680px){ .lbScene .heroChar{ width:min(180px,55%) } }
+@media (max-height:600px){ .lbScene .heroChar{ width:min(150px,46%) } }
+.topbar>.grow{ flex:1 }
