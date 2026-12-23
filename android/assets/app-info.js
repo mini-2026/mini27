@@ -48,6 +48,30 @@
     try{ if (window.Bridge && Bridge.isApp && Bridge.isApp()){ Bridge.updateInBrowser(); return; } }catch(e){}
     location.reload();
   }
+  /* 백업: 앱은 휴대폰 '파일 저장' 창, 웹은 다운로드·파일 고르기 */
+  function inApp(f){ try{ return !!(window.Bridge && Bridge.isApp && Bridge.isApp() && Bridge[f]); }catch(e){ return false; } }
+  function saveBak(){
+    var t = MiniSave.text(); close();
+    if (inApp("saveBackup")){ Bridge.saveBackup(t); return; }
+    var d = new Date(), p = function(x){ return (x < 10 ? "0" : "") + x; }, a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([t], { type:"application/json" }));
+    a.download = "mini27-" + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 10000);
+  }
+  function pickBak(){
+    close();
+    if (inApp("pickBackup")){ Bridge.pickBackup(); return; }
+    var i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json";
+    i.onchange = function(){
+      var f = i.files && i.files[0]; if (!f) return;
+      if (f.size > MiniSave.max * 3){ MiniSave.load(""); return; }
+      var r = new FileReader(); r.onload = function(){ MiniSave.load(String(r.result)); }; r.onerror = function(){ MiniSave.load(""); }; r.readAsText(f);
+    };
+    i.click();
+  }
+  window.onBackupText = function(t){ MiniSave.load(t); };
+  window.onBackupSaved = function(ok){ if (window.miniToast) miniToast(ok ? "백업을 저장했어요" : "백업을 저장하지 못했어요. 다시 해 주세요"); };
   function close(){ if (lay){ lay.remove(); lay = null; st = null; gob = null; vp = null; cbb = null; urow = null; } }
   function open(){
     close();
@@ -67,6 +91,14 @@
     var NS = "http://www.w3.org/2000/svg", sv = document.createElementNS(NS, "svg"); sv.setAttribute("viewBox", "0 0 24 24"); sv.setAttribute("aria-hidden", "true");
     ["M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4", "M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"].forEach(function(d){ var pa = document.createElementNS(NS, "path"); pa.setAttribute("d", d); sv.appendChild(pa); });
     cb.appendChild(sv); cbb = cb; row.appendChild(cb); c1.appendChild(row); box.appendChild(c1);
+    // 내 기록 백업 (모든 앱 같은 자리: 상태 아래)
+    if (window.MiniSave) {
+      var cb2 = mk("div", "ai-card"); cb2.appendChild(mk("p", "ai-t", "내 기록 백업"));
+      cb2.appendChild(mk("p", "bakTxt", "앱을 지우거나 휴대폰을 바꾸기 전에 저장해 두세요."));
+      var br = mk("div", "ai-row"), b1 = mk("button", "btn", "백업 저장"), b2 = mk("button", "btn", "불러오기");
+      b1.type = b2.type = "button"; b1.onclick = saveBak; b2.onclick = pickBak;
+      br.appendChild(b1); br.appendChild(b2); cb2.appendChild(br); box.appendChild(cb2);
+    }
     // 화면: 밝기·글자 크기 (모든 게임 같은 칸, 백업 아래, 12/21)
     var GV = window.APP_VIEW;
     if (GV) {
