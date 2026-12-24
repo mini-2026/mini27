@@ -95,7 +95,7 @@
     if (window.MiniSave) {
       var cb2 = mk("div", "ai-card"); cb2.appendChild(mk("p", "ai-t", "내 기록 백업"));
       cb2.appendChild(mk("p", "bakTxt", "앱을 지우거나 휴대폰을 바꾸기 전에 저장해 두세요."));
-      var br = mk("div", "ai-row"), b1 = mk("button", "btn", "백업 저장"), b2 = mk("button", "btn", "불러오기");
+      var br = mk("div", "ai-row"), b1 = mk("button", "btn", "백업 파일로 저장"), b2 = mk("button", "btn", "백업 불러오기");
       b1.type = b2.type = "button"; b1.onclick = saveBak; b2.onclick = pickBak;
       br.appendChild(b1); br.appendChild(b2); cb2.appendChild(br); box.appendChild(cb2);
     }
@@ -120,11 +120,17 @@
       paintV();
     }
     var c3 = mk("div", "ai-card"); c3.appendChild(mk("p", "ai-t", "업데이트 내용"));
-    NOTES.forEach(function(r){
+    var olds = null;
+    NOTES.forEach(function(r, i){
       var s = mk("div", "note");
       var hb = mk("b", null, "v" + r[0]); hb.appendChild(mk("span", "ai-d", r[1])); s.appendChild(hb);
       var ul = mk("ul"); r[2].forEach(function(t){ ul.appendChild(mk("li", null, t)); });
-      s.appendChild(ul); c3.appendChild(s);
+      s.appendChild(ul);
+      if (i < 3) { c3.appendChild(s); return; }
+      // 최근 3개만 펼치고, 나머지는 '지난 업데이트 보기'로 접어 둬요 (개인정보가 너무 멀어지지 않게)
+      if (!olds) { olds = document.createElement("details"); olds.className = "olds";
+        olds.appendChild(mk("summary", null, "지난 업데이트 보기 (" + (NOTES.length - 3) + "개)")); c3.appendChild(olds); }
+      olds.appendChild(s);
     });
     box.appendChild(c3);
     var c4 = mk("div", "ai-card"); c4.appendChild(mk("p", "ai-t", "개인정보"));
