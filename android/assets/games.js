@@ -756,6 +756,9 @@ var NN = {
      0.5초 이상 남아야 한다. 마지막 순간은 발판까지 약 0.6×속도-33px라서
      (438+33)/1.1 ≈ 428px/s가 한계 → 무한 모드도 이 속도를 넘지 않는다. */
   VMAX:425,
+  /* 친구를 밟고 튀어 오르면 어디에 내려앉을지 고를 수 없는데, 그 자리의 장애물은 뛸 때 화면 밖이라
+     안 보인다. 그래서 착지하고 SAFE초 동안은 안 부딪힌다 (울타리는 제외) */
+  SAFE:0.35,
   stages:[
     { nm:"첫걸음",   tg:"터치하면 점프",           dist:4600, sp:[258,288], gt:[1.72,1.52], kinds:["run"], bg:"meadow" },
     { nm:"깡총깡총", tg:"점프하는 친구가 섞여요", dist:5300, sp:[288,318], gt:[1.50,1.34], kinds:["run","run","hop"], bg:"sky" },
@@ -791,7 +794,7 @@ function makeNeomeo(char){
   var GY = NN.GY, PX = NN.PX;
   g.key = NN.key; g.name = NN.name;
   g.x = 0; g.y = GY; g.vy = 0; g.onGround = true; g.buf = 0; g.run = 0;
-  g.foes = []; g.frontier = 0; g.traveled = 0;
+  g.foes = []; g.frontier = 0; g.traveled = 0; g.bounce = false; g.safe = 0;
 
   function cfg(){
     var i = Math.min(g.stageIdx, NN.stages.length-1);
@@ -858,9 +861,10 @@ function makeNeomeo(char){
 
     g.vy += NN.GRAV*dt; g.y += g.vy*dt;
     if (g.y >= GY){
-      if (!g.onGround){ puff(g.x,GY); g.combo = 0; }
+      if (!g.onGround){ puff(g.x,GY); g.combo = 0; if (g.bounce){ g.bounce = false; g.safe = NN.SAFE; } }
       g.y=GY; g.vy=0; g.onGround=true;
     } else g.onGround=false;
+    g.safe = Math.max(0, g.safe-dt);
     g.buf = Math.max(0, g.buf-dt);
     if (g.buf>0 && g.onGround) jump(NN.JUMP);
 
@@ -885,11 +889,11 @@ function makeNeomeo(char){
       }
       if (f.x < g.x-240){ g.foes.splice(i,1); continue; }
       /* 무적 중에도 발판은 밟힌다 — 안 그러면 무적이 끝나는 순간 울타리에 또 맞는다 */
-      if (g.inv>0 && f.k!=="step") continue;
+      if (f.pass || (g.inv>0 && f.k!=="step")) continue;
       var fy=f.y+f.vyo, fL=f.x-f.w/2, fT=fy-f.h;
       if (!aabb(pL,pT,pw,ph,fL,fT,f.w,f.h)) continue;
 
-      if (NN.KIND[f.k].stomp && g.vy>0 && pB < fT + f.h*0.62){
+      if (NN.KIND[f.k].stomp && g.vy>0 && pB < fT + f.h*(g.bounce ? 1 : 0.62)){   /* 튀어 오른 뒤에는 조금 늦게 닿아도 밟은 걸로 */
         f.dead = .35;
         g.combo++; if (g.combo>g.bestCombo) g.bestCombo=g.combo;
         g.stars++;
@@ -897,8 +901,10 @@ function makeNeomeo(char){
         g.addScore(gain);
         g.burst(f.x, fT, NN.KIND[f.k].color, 11);
         g.pop(f.x, fT-14, "+"+Math.round(gain*g.mult), "#ffd45e");
-        g.y = fT; g.vy = -NN.STOMP; g.onGround=false;
+        g.y = fT; g.vy = -NN.STOMP; g.onGround=false; g.bounce = true;
         pT = g.y-ph; pB = g.y;
+      } else if (g.safe>0 && f.k!=="wall") {
+        f.pass = 1;                        /* 착지 여유 동안 닿은 친구는 끝까지 그냥 지나간다 */
       } else if (g.inv<=0) {
         g.burst(g.x, g.y-20, "#ff8d7a", 13);
         g.hurt();
@@ -1024,7 +1030,7 @@ function makeNeomeo(char){
 
     if (!g.over){
       ctx.save();
-      if (g.inv>0) ctx.globalAlpha = 0.5;   /* 무적 표시 — 깜빡임 대신 반투명 유지 */
+      if (g.inv>0 || g.safe>0) ctx.globalAlpha = 0.5;   /* 무적 표시 — 깜빡임 대신 반투명 유지 */
       ctx.translate(PX, g.y-18);
       var hop = g.onGround ? Math.abs(Math.sin(g.run*0.035))*0.5 : 1.1;
       Chars.drawChar(ctx, g.char, g.cos, { scale:1.42, bob:hop, tilt:0.6, pose:g.inv>0?"hit":(g.onGround?"walk":"jump") });
@@ -1445,6 +1451,9 @@ var MJ = {
   desc:"좌우로 걸으며 몬스터를 물리쳐요. 무기는 무작위",
   hint:"터치 = 걷는 방향 바꾸기",
   GY:330, PAD:46, WALK:118,
+  /* 무한 모드에서 단계마다 적 체력이 느는 양. 강화는 판 내내 쌓이는데 적 체력이 그대로라
+     보통 실력이면 17분씩 안 끝났다(봇 측정 12/24) */
+  HPUP:1.2,
   PANEL:388,                       /* 이 아래는 무기 정보판 — 세상이 아니라 UI다 */
 
   /* 무기 5종. 같은 "자동 공격"인데 체감이 전부 달라야 한다.
@@ -1519,7 +1528,7 @@ function makeBattle(char){
     var i = Math.min(g.stageIdx, MJ.stages.length-1);
     var s = MJ.stages[i];
     var over = Math.max(0, g.stageIdx-(MJ.stages.length-1));
-    return { s:s, boost: endless(1.5, 1+0.055*over, over)*ramp(g), need: s.need + over*5 };
+    return { s:s, boost: endless(1.5, 1+0.055*over, over)*ramp(g), need: s.need + over*5, hpUp: Math.round(over*MJ.HPUP) };
   }
   function enter(i){
     g.stageIdx = i;
@@ -1611,7 +1620,7 @@ function makeBattle(char){
     f.hp -= amt; f.flash = 0.18;
     if (f.hp > 0){ g.burst(x, GY-20, "#FFFFFF", 5); return false; }
     f.dead = 0.3;
-    gainKill(f.x, f.maxHp);
+    gainKill(f.x, Math.min(3, f.maxHp));   /* 무한 모드에서 체력이 늘어도 경험치는 그대로 */
     return true;
   }
   function hitBoss(amt){
@@ -1717,7 +1726,7 @@ function makeBattle(char){
         var wn = Math.max(0, Math.min(s.wave.n, 20 - nAlive));
         for (var wv=0; wv<wn; wv++){
           var wsd = (wv % 2) ? 1 : -1;
-          var whp = Math.round(rnd(s.hp[0], s.hp[1]));
+          var whp = Math.round(rnd(s.hp[0], s.hp[1])) + c.hpUp;
           g.foes.push({ x: wsd < 0 ? -30 - wv*34 : FW + 30 + wv*34, side:wsd,
                         hp:whp, maxHp:whp,
                         v: lerp(s.sp[0], s.sp[1], g.prog)*c.boost*rnd(.9,1.12),
@@ -1772,7 +1781,7 @@ function makeBattle(char){
     g.spawnT -= dt;
     if (g.spawnT <= 0 && alive < s.max){
       g.spawnT = lerp(s.rate[0], s.rate[1], g.prog) / c.boost;
-      var hp = Math.round(rnd(s.hp[0], s.hp[1]));
+      var hp = Math.round(rnd(s.hp[0], s.hp[1])) + c.hpUp;
       var v  = lerp(s.sp[0], s.sp[1], g.prog) * c.boost * rnd(.9,1.12);
       var mode = s.from === "both" ? (Math.random() < 0.45 ? "ground" : "side") : s.from;
       if (mode === "ground"){
@@ -1893,6 +1902,11 @@ function makeBattle(char){
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6;
     paint(); ctx.restore();
   }
+  /* 무한 모드처럼 체력이 많으면 칸 대신 막대 하나로 */
+  function hpBar(ctx, f, y){
+    ctx.fillStyle = "rgba(74,58,46,.55)"; ctx.fillRect(-18, y-1, 36, 7);
+    ctx.fillStyle = "#FF6B6B"; ctx.fillRect(-17, y, 34*Math.max(0, f.hp/f.maxHp), 5);
+  }
   function drawFoe(ctx, f){
     var col = (f.maxHp>=3 ? "#A05CC0" : f.maxHp===2 ? "#D4604E" : "#E8846E");
     if (f.ph === 0){
@@ -1915,7 +1929,8 @@ function makeBattle(char){
       var fy = mk==="m_bat" ? -6 : 0, fh = mk==="m_slime" ? 28 : 34;
       dFoot(ctx, mim, 0, fy, fh, f.side > 0);
       /* 맞으면 밝게 — ctx.filter는 iOS Safari에서 안 돼서 '더하기 합성'으로 한 번 더 그린다 */
-      if (f.maxHp > 1){
+      if (f.maxHp > 4) hpBar(ctx, f, -46);
+      else if (f.maxHp > 1){
         for (var h2=0; h2<f.maxHp; h2++){
           ctx.fillStyle = h2 < f.hp ? "#FF6B6B" : "rgba(255,255,255,.25)";
           ctx.fillRect(-13 + h2*10, -44, 8, 4);
@@ -1928,7 +1943,8 @@ function makeBattle(char){
     ctx.fillStyle = "#FFFFFF"; ctx.fillRect(-8,-11,16,4);
     ctx.fillStyle = col;       ctx.fillRect(-18,-36,8,8); ctx.fillRect(10,-36,8,8);
     ctx.strokeStyle = OUT; ctx.lineWidth = 3; ctx.strokeRect(-14,-30,28,30);
-    if (f.maxHp > 1){
+    if (f.maxHp > 4) hpBar(ctx, f, -42);
+    else if (f.maxHp > 1){
       for (var h=0; h<f.maxHp; h++){
         ctx.fillStyle = h < f.hp ? "#FF6B6B" : "rgba(255,255,255,.25)";
         ctx.fillRect(-13 + h*10, -40, 8, 4);

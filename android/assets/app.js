@@ -1366,8 +1366,9 @@ function drawFever(){
 
 /* 게임마다 코인 기준 점수(테스트 12/17: 무찔무찔만 코인이 많이 쌓여 맞춤) */
 var COIN_DIV = { mujjil:75, meogeo:25, neomeo:15, dalyeo:20 };
-/* 게임별 메달 기준 점수 [동, 은, 금] — 봇 측정(12/23): 동은 초보 중간, 은은 보통 중간, 금은 잘하는 봇 중간쯤 */
-var MEDAL = { mujjil:[30000,200000,500000], meogeo:[8000,20000,40000], neomeo:[3000,12000,25000], dalyeo:[6000,30000,120000] };
+/* 게임별 메달 기준 점수 [동, 은, 금] — 봇 측정(12/23): 동은 초보 중간, 은은 보통 중간, 금은 잘하는 봇 중간쯤.
+   폴짝폴짝은 12/24 다시 재서 은·금을 낮춤 */
+var MEDAL = { mujjil:[30000,200000,500000], meogeo:[8000,20000,40000], neomeo:[3000,10000,15000], dalyeo:[6000,30000,120000] };
 var MEDAL_NM = ["", "동", "은", "금"];
 function medalOf(k){ var b = S.best[k] || 0, n = 0; while (n < 3 && b >= MEDAL[k][n]) n++; return n; }
 function medalImg(n){ return n ? '<img class="medal" src="img/md_' + (4-n) + '.png" alt="' + MEDAL_NM[n] + '메달">' : ""; }
