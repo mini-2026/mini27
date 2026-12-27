@@ -51,6 +51,7 @@ var S = {
      랭킹 합계에 영원히 0이 끼어들고, 다시 만들 생각이 있는 것처럼 보인다. */
   /* 기록은 지금 있는 4게임만 둔다 */
   best:{ dalyeo:0, neomeo:0, meogeo:0, mujjil:0 },
+  mv:1, g0:false,   /* 메달 기준 버전 · 달려달려 옛 기준(120,000점) 금메달 */
   missions:{ date:"", day:0, items:[] },
   stats:{ plays:0, bestCombo:0, coinsTotal:0, bestFloors:0 },
   set:{ bgm:70, mute:false },
@@ -91,7 +92,7 @@ function cleanCos(o){
 function sanitize(o){
   var d = {
     v:3, coins:900, gems:0, owned:{ dog:true }, active:"dog", cos:{}, bought:{}, lv:{}, ach:{},
-    best:{}, missions:{ date:"", day:0, items:[] },
+    best:{}, mv:1, g0:false, missions:{ date:"", day:0, items:[] },
     stats:{ plays:0, bestCombo:0, coinsTotal:0, bestFloors:0 },
     seen:{}, set:{ bgm:70, mute:false }, admin:{ on:false, stage:0, god:false }
   };
@@ -120,6 +121,7 @@ function sanitize(o){
     if (isObj(o.seen) && own(o.seen, g.key) && o.seen[g.key] === true) d.seen[g.key] = true;
     d.best[g.key] = isObj(o.best) && own(o.best, g.key) ? num(o.best[g.key], 0, MAXN, 0) : 0;
   });
+  d.g0 = own(o,"mv") ? o.g0 === true : d.best.dalyeo >= 120000;
   if (isObj(o.stats)) for (var k in d.stats) if (own(o.stats, k)) d.stats[k] = num(o.stats[k], 0, MAXN, 0);
   if (isObj(o.set)){
     if (own(o.set,"bgm")) d.set.bgm = num(o.set.bgm, 0, 100, 70);
@@ -1360,9 +1362,10 @@ function drawFever(){
 var COIN_DIV = { mujjil:75, meogeo:25, neomeo:15, dalyeo:20 };
 /* 게임별 메달 기준 점수 [동, 은, 금] — 봇 측정(12/23): 동은 초보 중간, 은은 보통 중간, 금은 잘하는 봇 중간쯤.
    폴짝폴짝은 12/24 다시 재서 은·금을 낮춤 */
-var MEDAL = { mujjil:[30000,200000,500000], meogeo:[8000,20000,40000], neomeo:[3000,10000,15000], dalyeo:[6000,30000,120000] };
+var MEDAL = { mujjil:[30000,200000,500000], meogeo:[8000,20000,40000], neomeo:[3000,10000,15000], dalyeo:[6000,30000,250000] };
 var MEDAL_NM = ["", "동", "은", "금"];
-function medalOf(k){ var b = S.best[k] || 0, n = 0; while (n < 3 && b >= MEDAL[k][n]) n++; return n; }
+function medalOf(k){ if (k === "dalyeo" && S.g0) return 3;   /* 기준을 올리기 전에 딴 금메달은 그대로 */
+  var b = S.best[k] || 0, n = 0; while (n < 3 && b >= MEDAL[k][n]) n++; return n; }
 function medalImg(n){ return n ? '<img class="medal" src="img/md_' + (4-n) + '.png" alt="' + MEDAL_NM[n] + '메달">' : ""; }
 function coinDiv(k){ return Object.prototype.hasOwnProperty.call(COIN_DIV,k) ? COIN_DIV[k] : 25; }
 function finish(){
