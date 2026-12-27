@@ -405,6 +405,9 @@ function makeDalyeo(char){
   g.px = CW/2; g.py = 0; g.steer = 1;
   g.ang = 0; g.angTo = 0; g.randT = 0; g.warn = 0;
   g.obs = []; g.gems = []; g.paws = []; g.pawAcc = 0;
+  var FAR = 520, TURN = .8, EASE = 1.2;
+  function smooth(x){ x = clamp(x, 0, 1); return x*x*(3-2*x); }
+  g.spd = 0; g.streak = 60; g.inT = 9;
   g.traveled = 0; g.lastHole = null; g.fUp = -400; g.bob = 0; g.anim = 0; g.grace = 0;
 
   function cfg(){
@@ -416,14 +419,18 @@ function makeDalyeo(char){
     return { s:s, boost:boost*ramp(g), rand: s.rand || (over>0 ? [3.2,4.6] : null) };
   }
   function enter(i){
-    var c, s;
+    var c, s, was = i > 0 ? cfg().s.bg : null;
     g.stageIdx = i; c = cfg(); s = c.s;
+    /* 단계가 넘어가는 순간을 이어 준다: 새 풍경은 화면 밖 앞쪽(FAR)에서 시작해 달려 들어가고,
+       속도와 회전은 뚝 바뀌지 않고 서서히 바뀐다 */
+    g.bgOld = was && was !== s.bg ? was : null; g.bgY = g.py - FAR;
+    g.spFrom = i > 0 ? g.spd : 0; g.inT = 0; g.rotF = g.ang;
     /* 단계가 바뀌어도 캐릭터 자리·남은 장애물은 그대로 — 순간이동 없음.
        좌표계를 0으로 당기지 않고 거리만 새로 센다. */
     if (i === 0){ g.px=CW/2; g.py=0; g.steer=1; g.fUp=-400; g.lastHole=null; g.obs=[]; g.gems=[]; g.paws=[]; }
     else { g.lastHole = g.obs.length ? g.lastHole : g.px; g.fUp = Math.min(g.fUp, g.py - 520); }
     g.traveled=0;
-    g.grace=Math.max(g.grace||0,.7); g.banner=1.3; g.warn=0;
+    g.grace=Math.max(g.grace||0,TURN); g.banner=1.3; g.warn=0;
     setStage(g, i, DD.stages);
     g.angTo = (c.rand ? Math.floor(Math.random()*4) : s.deg/90) * Math.PI/2;
     if (c.rand) g.randT = rnd(c.rand[0], c.rand[1]);
@@ -452,8 +459,10 @@ function makeDalyeo(char){
     g.tickCommon(dt);
     g.bob = Math.max(0, g.bob - dt*4);
     g.anim += dt;
+    g.inT += dt;
     var d = wrapAng(g.angTo - g.ang);
-    if (Math.abs(d) > 0.0005) g.ang += d * (1 - Math.pow(0.008, dt));
+    if (g.inT < TURN) g.ang = g.rotF + wrapAng(g.angTo - g.rotF) * smooth(g.inT/TURN);
+    else if (Math.abs(d) > 0.0005) g.ang += d * (1 - Math.pow(0.008, dt));
     if (g.over) return;
     g.time += dt;
 
@@ -461,6 +470,10 @@ function makeDalyeo(char){
     var t = clamp(g.traveled / s.dist, 0, 1);
     g.prog = t;
     var speed = lerp(s.sp[0], s.sp[1], t) * c.boost;
+    if (g.spFrom && g.inT < EASE) speed = lerp(g.spFrom, speed, smooth(g.inT/EASE));
+    g.spd = speed;
+    g.streak += (clamp(60 + t*70, 60, 140) - g.streak) * Math.min(1, dt*3);
+    if (g.bgOld && g.bgY - g.py > 460) g.bgOld = null;      /* 지난 풍경이 화면 뒤로 다 지나갔다 */
     var steerV = s.st * c.boost;   /* 이동 속도 능력은 뺐다 — 빠를수록 구멍을 지나쳐 오히려 점수가 낮았다(12/23 테스트) */
     var gapT  = Math.max(0.85, lerp(s.gt[0], s.gt[1], t) - 0.02*Math.max(0, g.stageIdx-4));
     var gap   = speed * gapT;
@@ -610,9 +623,10 @@ function makeDalyeo(char){
   }
 
   /* 바닥은 단계마다 한 번만 작은 캔버스에 그려 두고 이어 붙인다 (매번 무늬·그라데이션을 칠하면 느린 폰에서 끊긴다) */
+  var floors = {};
   function floorTile(k, bg){
     var im = gimg("fl_" + k), id = k + (im ? 1 : 0);
-    if (g.flT && g.flK === id) return g.flT;
+    if (floors[id]) return floors[id];
     var c = document.createElement("canvas"), x = c.getContext("2d");
     c.width = CW; c.height = im ? im.naturalHeight : 240;
     function fill(st){ x.fillStyle = st; x.fillRect(0, 0, CW, c.height); }
@@ -625,19 +639,26 @@ function makeDalyeo(char){
       e.addColorStop(0,"rgba(40,30,25,.18)"); e.addColorStop(.12,"rgba(40,30,25,0)");
       e.addColorStop(.88,"rgba(40,30,25,0)"); e.addColorStop(1,"rgba(40,30,25,.18)"); fill(e);
     }
-    g.flT = c; g.flK = id; return c;
+    floors[id] = c; return c;
   }
 
   g.drawField = function(ctx){
     var bg = cfg().s.bg || DD.stages[0].bg;
-    var ink = bg.ink || OUT, wall = bg.wall;
+    var old = g.bgOld;
+    function at(y){ return old && y > g.bgY ? old : bg; }       /* 그 자리의 풍경: 경계 뒤쪽은 아직 지난 단계 */
     /* 화면 전체가 돌아가는 게임이라 풍경을 겹겹이 깔 수가 없다.
        대신 '하늘 / 길가 / 트랙 바닥 / 질주선 / 가장자리' 다섯 겹으로 입체를 만든다. */
-    var sky = bg.sky;
-    if (typeof sky === "string") sky = [sky, sky];
-    var skg = ctx.createLinearGradient(0,0,0,VH);
-    skg.addColorStop(0, sky[0]); skg.addColorStop(1, sky[1]);
-    ctx.fillStyle = skg; ctx.fillRect(0,0,FW,VH);
+    function paintSky(sky){
+      if (typeof sky === "string") sky = [sky, sky];
+      var skg = ctx.createLinearGradient(0,0,0,VH);
+      skg.addColorStop(0, sky[0]); skg.addColorStop(1, sky[1]);
+      ctx.fillStyle = skg; ctx.fillRect(0,0,FW,VH);
+    }
+    if (old) paintSky(old.sky);
+    ctx.save();
+    if (old) ctx.globalAlpha = smooth((g.bgY + FAR - g.py)/(FAR + 150));
+    paintSky(bg.sky);
+    ctx.restore();
 
     ctx.save();
     ctx.translate(FW/2, VH/2);
@@ -647,7 +668,6 @@ function makeDalyeo(char){
 
     var i, j, y;
     var top = g.py - 620, hgt = 1240;
-    var deco = bg.nm;
 
     /* 길가 — 트랙 바로 바깥. 소품이 트랙 밑으로 들어가지 않게 먼저 그린다. */
     var sBase = Math.floor(top/150)*150;
@@ -657,8 +677,9 @@ function makeDalyeo(char){
         if ((sd+j) % 3 === 2) continue;                  /* 듬성듬성 */
         var sx2 = j ? CW + 30 + (sd*13)%18 : -30 - (sd*11)%18;
         ctx.save();
-        ctx.translate(sx2, sy2 + (sd*37)%110);
-        roadside(ctx, deco, ink, sd+j);
+        var ry = sy2 + (sd*37)%110, rb = at(ry);
+        ctx.translate(sx2, ry);
+        roadside(ctx, rb.nm, rb.ink || OUT, sd+j);
         ctx.restore();
       }
     }
@@ -667,9 +688,21 @@ function makeDalyeo(char){
     ctx.fillStyle = "rgba(40,30,25,.16)";
     ctx.fillRect(-9, top, 9, hgt); ctx.fillRect(CW, top, 9, hgt);
     var FLK = { "초원":"meadow", "사막":"desert", "눈밭":"snow", "밤숲":"night", "우주":"space" };
-    WALL = "wl_" + FLK[deco];
-    var tile = floorTile(FLK[deco], bg), fy = Math.floor(top/tile.height)*tile.height;
-    for (; fy < top + hgt; fy += tile.height) ctx.drawImage(tile, 0, fy, CW, tile.height + 1);
+    function paintFloor(b){
+      var tile = floorTile(FLK[b.nm], b), fy = Math.floor(top/tile.height)*tile.height;
+      for (; fy < top + hgt; fy += tile.height) ctx.drawImage(tile, 0, fy, CW, tile.height + 1);
+    }
+    function wallAt(y){ var b = at(y); WALL = "wl_" + FLK[b.nm]; return b.wall; }
+    if (old){
+      paintFloor(old);
+      /* 경계 160px은 여덟 줄로 나눠 서서히 섞는다 */
+      for (i=0;i<9;i++){
+        var y0 = i < 8 ? g.bgY + 80 - (i+1)*20 : top, y1 = g.bgY + 80 - i*20;
+        if (y1 <= top || y0 >= top + hgt) continue;
+        ctx.save(); ctx.beginPath(); ctx.rect(0, y0, CW, y1 - y0); ctx.clip();
+        ctx.globalAlpha = (i+1)/9; paintFloor(bg); ctx.restore();
+      }
+    } else paintFloor(bg);
 
     /* 질주선 — 속도는 **달리는 방향**으로 읽혀야 한다.
        예전엔 가로 흰 띠라서 속도가 아니라 줄무늬 얼룩으로 보였다. */
@@ -681,7 +714,7 @@ function makeDalyeo(char){
     var dBase = Math.floor((g.py-620)/80)*80;
     for (i=0;i<17;i++) rr(ctx, CW/2-4, dBase + i*80, 8, 40, 4), ctx.fill();
     /* 흐른 거리에 맞춰 흘러가는 짧은 선 — 빠를수록 길어진다 */
-    var streak = clamp(60 + g.prog*70, 60, 140);
+    var streak = g.streak;
     ctx.fillStyle = "rgba(255,255,255,.14)";
     for (i=0;i<10;i++){
       var ly = dBase + ((i*173 + Math.floor(g.py*1.6)) % 1300) - 60;
@@ -700,10 +733,11 @@ function makeDalyeo(char){
     var startY = Math.floor((g.py-620)/42)*42;
     for (y=startY; y<g.py+420; y+=42){
       var sd=Math.abs(Math.floor(y/42));
+      var wall = wallAt(y);
       cookie(ctx,0,y,20,sd,wall); cookie(ctx,CW,y,20,sd+2,wall);
     }
     for (i=0;i<g.obs.length;i++){
-      var o=g.obs[i], rs=rects(o);
+      var o=g.obs[i], rs=rects(o); wall = wallAt(o.y);
       for (j=0;j<2;j++){
         var r=rs[j]; if (r[2]<=0) continue;
         var n=Math.max(1,Math.round(r[2]/34));
@@ -721,7 +755,8 @@ function makeDalyeo(char){
     /* 무적 표시는 깜빡임 대신 반투명 유지 (빠른 깜빡임 금지) */
     if (!g.over){
       ctx.save(); ctx.translate(g.px,g.py); ctx.rotate(-g.ang);
-      if (g.inv > 0 || g.grace > 0) ctx.globalAlpha = .5;
+      if (g.inv > 0) ctx.globalAlpha = .5;
+      else if (g.grace > 0) ctx.globalAlpha = 1 - .5*smooth(g.grace/.4)*smooth(g.inT/.2);
       Chars.drawChar(ctx, g.char, g.cos, { scale:1.38, bob:g.bob, tilt:g.steer, pose:g.inv>0?"hit":"walk" });
       ctx.restore();
     }
