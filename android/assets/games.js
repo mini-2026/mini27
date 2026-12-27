@@ -464,9 +464,22 @@ function makeDalyeo(char){
     setStage(g, i, DD.stages);
     g.angTo = (c.rand ? Math.floor(Math.random()*4) : s.deg/90) * Math.PI/2;
     if (c.rand) g.randT = rnd(c.rand[0], c.rand[1]);
+    if (i > 0) turnSafe();
   }
   enter(0);
   g._enter = enter;
+
+  /* 화면이 도는 동안과 다 돈 직후에는 부딪혀도 다치지 않는다 (앞이 안 보일 때 맞는 건 실력이 아니다).
+     회전이 끝날 때 코앞에 벽이 있으면 그 벽 하나만 더 지나갈 때까지 봐 준다 — 다음 벽까지는 늘 0.6초 넘게 남는다 */
+  function turnSafe(){ g.turnT = TURN; g.soft = Math.max(g.soft || 0, TURN + .5); }
+  function turnEnd(speed){
+    var left = .2, i, t;
+    for (i=0;i<g.obs.length;i++){
+      t = (g.py - g.obs[i].y + 46)/speed;               /* 이 벽을 다 지나가기까지 남은 시간 */
+      if (t > left && t - 92/speed < .5) left = t;
+    }
+    g.soft = left;
+  }
 
   g.tap = function(){ if (g.over) return; g.steer *= -1; g.bob = 1; };
 
@@ -514,13 +527,14 @@ function makeDalyeo(char){
         var cur = Math.round(g.angTo/(Math.PI/2)) % 4, nx;
         cur = ((cur%4)+4)%4;
         do { nx = Math.floor(Math.random()*4); } while (nx === cur);
-        g.angTo = nx*Math.PI/2;
+        g.angTo = nx*Math.PI/2; turnSafe();
         g.randT = rnd(c.rand[0], c.rand[1]);
         g.warn = 0;
       }
     }
 
     g.py -= speed*dt;
+    if (g.turnT > 0){ g.turnT -= dt; if (g.turnT <= 0) turnEnd(speed); }
     g.px += g.steer * steerV * dt;
     var wall = 20 + R;
     if (g.px < wall){ g.px = wall; g.steer = 1; }
@@ -541,7 +555,7 @@ function makeDalyeo(char){
     for (i=g.obs.length-1;i>=0;i--){
       var o=g.obs[i], dy=o.y-g.py;
       if (dy > 420){ g.obs.splice(i,1); continue; }
-      if (Math.abs(dy) < 46 && g.inv <= 0 && !(g.grace > 0)){
+      if (Math.abs(dy) < 46 && g.inv <= 0 && !(g.grace > 0) && !(g.soft > 0)){
         var rs = rects(o);
         for (j=0;j<2;j++){
           if (rs[j][2] > 0 && hitCR(g.px,g.py,R,rs[j][0],rs[j][1],rs[j][2],rs[j][3])){
@@ -561,7 +575,7 @@ function makeDalyeo(char){
         g.pop(gm.x,gm.y,"+"+Math.round(gain*g.mult),"#ffd45e");
         g.gems.splice(i,1); continue;
       }
-      if (gm.y - g.py > R+13){ g.combo = 0; g.gems.splice(i,1); }   /* 놓치면 콤보 끊김 */
+      if (gm.y - g.py > R+13){ if (!(g.soft > 0)) g.combo = 0; g.gems.splice(i,1); }   /* 놓치면 콤보 끊김 (화면이 돌 때는 빼고) */
     }
 
     if (live && g.traveled >= s.dist){
@@ -783,7 +797,7 @@ function makeDalyeo(char){
     if (!g.over){
       ctx.save(); ctx.translate(g.px,g.py); ctx.rotate(-g.ang);
       if (g.inv > 0) ctx.globalAlpha = .5;
-      else if (g.grace > 0) ctx.globalAlpha = 1 - .5*smooth(g.grace/.4)*smooth(g.inT/.2);
+      else if (g.grace > 0 || g.soft > 0) ctx.globalAlpha = 1 - .5*smooth(Math.max(g.grace, g.soft || 0)/.4)*(g.turnT > 0 ? smooth((TURN - g.turnT)/.2) : 1);
       Chars.drawChar(ctx, g.char, g.cos, { scale:1.38, bob:g.bob, tilt:g.steer, pose:g.inv>0?"hit":"walk" });
       ctx.restore();
     }
@@ -2476,7 +2490,7 @@ global.Games = {
         steps:stNames(NN.stages), tip:"높은 울타리는 그냥 점프로는 못 넘어요. 앞의 초록 발판을 먼저 밟으세요." } },
     { key:DD.key, name:DD.name, color:DD.color, desc:DD.desc, hint:DD.hint, make:makeDalyeo,  diff:3, reward:"+300",
       guide:{ click:"터치하면 방향이 바뀌어요", goal:"자동으로 달리는 동안 벽의 구멍으로 빠져나가며 별을 모아요. 별은 점수가 돼요. 단계가 오르면 화면이 통째로 90도씩 돌아가서, 같은 터치가 다른 방향이 돼요.",
-        steps:stNames(DD.stages), tip:"화면이 돌면 손이 아니라 눈을 믿어요. 캐릭터가 가는 쪽이 항상 '앞'이에요." } }
+        steps:stNames(DD.stages), tip:"화면이 돌면 손이 아니라 눈을 믿어요. 캐릭터가 가는 쪽이 항상 '앞'이에요. 화면이 도는 동안 캐릭터가 반투명해지면 부딪혀도 안 다쳐요." } }
   ],
   util:{ rr:rr, fs:fs, circ:circ, starPath:starPath, ctext:ctext, img:gimg, dBox:dBox }
 };
