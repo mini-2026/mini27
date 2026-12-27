@@ -1562,8 +1562,8 @@ var MJ = {
       col:"#DDE3EC", acc:"#C97C33", d:"느리지만 한 방이 가장 커요" },        /* 4.65/s · 보스 9.5초 */
     { id:"dagger",n:"단검", type:"melee", dmg:1, cd:0.18, range:54,  lv:3,
       col:"#F2F5FA", acc:"#7FE0D0", d:"짧아요. 붙어야 하지만 가장 빨라요" },   /* 5.56/s · 보스 7.9초 */
-    { id:"bow",   n:"활",   type:"shot",  dmg:3, cd:0.80, range:FW, sv:380, pierce:true, lv:1,
-      col:"#C9A227", acc:"#8A5E3C", d:"화살이 줄줄이 꿰뚫어요. 떼에 강해요" }, /* 3.75/s · 보스는 제일 느리지만 떼는 제일 빠르다 */
+    { id:"bow",   n:"활",   type:"shot",  dmg:3, cd:1.05, range:FW, sv:380, pierce:true, lv:1,
+      col:"#C9A227", acc:"#8A5E3C", d:"화살이 줄줄이 꿰뚫어요. 떼에 강해요" }, /* 2.86/s · 보스는 제일 느리지만 떼는 제일 빠르다 (0.80초일 때 봇 점수가 다른 무기의 2배라 늦춤) */
     { id:"gun",   n:"총",   type:"shot",  dmg:2, cd:0.45, range:FW, sv:660, lv:1,
       col:"#8A94A6", acc:"#3A4150", d:"탄이 빨라요. 거리를 벌려도 닿아요" },  /* 3.57/s · 보스 12.3초 */
     { id:"fan",   n:"부채", type:"melee", dmg:2, cd:0.72, range:84, both:true, lv:2,
