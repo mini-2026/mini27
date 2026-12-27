@@ -97,7 +97,7 @@ canvas{display:block}
   background:var(--cream);border:4px solid var(--outline);box-shadow:0 5px 0 var(--outline);
   font-family:var(--display);font-size:19px;transition:transform .1s,box-shadow .1s;
 }
-.big:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--outline)}
+@media (hover:hover) and (pointer:fine){.big:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--outline)}}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 var(--outline)}
 .big.primary{background:var(--sun)}
 .big:disabled{opacity:.45;box-shadow:0 5px 0 var(--outline);transform:none;cursor:default}
@@ -482,13 +482,13 @@ body:not([data-screen="lobby"]):has(#nav:not([hidden]))::after{content:"";positi
   box-shadow:var(--e1); font-family:var(--display); font-size:18px;
   color:var(--ink); padding:15px 12px; letter-spacing:-.01em;
 }
-.big:hover{transform:translateY(-1px); box-shadow:var(--e2)}
+@media (hover:hover) and (pointer:fine){.big:hover{transform:translateY(-1px); box-shadow:var(--e2)}}
 .big:active{transform:translateY(0); box-shadow:var(--e1); background:#F2EFF7}
 .big.primary{
   background:linear-gradient(180deg,#9A86E8,#6E59C6); color:#fff; border-color:transparent;
   box-shadow:0 2px 6px rgba(110,89,198,.28), 0 12px 28px rgba(110,89,198,.26);
 }
-.big.primary:hover{box-shadow:0 4px 10px rgba(110,89,198,.32), 0 18px 38px rgba(110,89,198,.3)}
+@media (hover:hover) and (pointer:fine){.big.primary:hover{box-shadow:0 4px 10px rgba(110,89,198,.32), 0 18px 38px rgba(110,89,198,.3)}}
 .big.danger{background:linear-gradient(180deg,#FFF1F1,#FCE2E2); color:#A33}
 
 /* 카드 공통 */
@@ -604,7 +604,7 @@ body[data-screen="result"] .toast{top:calc(80px + env(safe-area-inset-top,0px));
   background:#fff; color:#3c4043; font-weight:600;
   border:1px solid #dadce0; box-shadow:var(--e1);
 }
-.big.google:hover{ background:#f8f9fa }
+@media (hover:hover) and (pointer:fine){.big.google:hover{ background:#f8f9fa }}
 .gmark{ width:18px; height:18px; flex:0 0 18px; display:block }
 
 
@@ -1038,3 +1038,5 @@ body:not([data-screen="lobby"]) .pill.me{ display:none }
 .guideTip b{ white-space:nowrap } .guideTip span{ word-break:keep-all }
 .gameCard .best{ border-radius:14px; height:auto; padding:6px 8px }
 .bakTxt{ margin:0 0 10px; font-size:14px; line-height:1.45; color:#5B6472; word-break:keep-all }
+/* 아이폰은 입력칸 글씨가 16px보다 작으면 화면을 확대해서 막는다 */
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:max(16px,1em)!important}}
