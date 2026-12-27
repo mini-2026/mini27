@@ -7,7 +7,7 @@
   var VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || "0.0.00";
   var INFO = window.APP_INFO || {};
   var NOTES = Array.isArray(INFO.notes) ? INFO.notes : [];
-  var lastChk = 0, latest = null, checking = false, failed = false, btn = null, st = null, lay = null, gob = null, vp = null, cbb = null, urow = null;
+  var lastChk = 0, latest = null, checking = false, failed = false, btn = null, st = null, lay = null, gob = null, vp = null, cbb = null, urow = null, uhint = null;
 
   function n(v){ return String(v).replace(/^v/, "").split(".").map(function(x){ return parseInt(x, 10) || 0; }); }
   function newer(a, b){ var x = n(a), y = n(b), i; for (i = 0; i < Math.max(x.length, y.length); i++){ if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) > (y[i]||0); } return false; }
@@ -19,9 +19,9 @@
     if (!online()) return "미리보기에서는 새 버전을 확인하지 않아요";
     if (checking) return "새 버전을 확인하는 중이에요…";
     if (hasNew()) return "새 버전(v" + latest + ")이 나왔어요";
-    if (failed) return "확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.";
+    if (failed) return "새 버전을 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.";
     if (!latest) return "새 버전 확인을 눌러 주세요.";
-    return "지금 쓰는 버전이 최신이에요";
+    return "지금 쓰는 버전이 최신이에요.";
   }
   function paint(){
     if (btn){
@@ -31,6 +31,7 @@
     }
     if (st) st.textContent = status();
     if (gob && urow){ if (hasNew()) { if (!gob.isConnected) urow.insertBefore(gob, urow.firstChild); } else gob.remove(); }
+    if (uhint) uhint.hidden = !(hasNew() && inApp("updateInBrowser"));
     if (cbb){ cbb.disabled = checking; cbb.classList.toggle("spin", checking); }
     if (vp) vp.classList.toggle("up", hasNew());
   }
@@ -72,7 +73,7 @@
   }
   window.onBackupText = function(t){ MiniSave.load(t); };
   window.onBackupSaved = function(ok){ if (window.miniToast) miniToast(ok ? "백업을 저장했어요" : "백업을 저장하지 못했어요. 다시 해 주세요"); };
-  function close(){ if (lay){ lay.remove(); lay = null; st = null; gob = null; vp = null; cbb = null; urow = null; } }
+  function close(){ if (lay){ lay.remove(); lay = null; st = null; gob = null; vp = null; cbb = null; urow = null; uhint = null; } }
   function open(){
     close();
     if (typeof window.onInfoOpen === "function") window.onInfoOpen();
@@ -83,14 +84,16 @@
     var x = mk("button", "aiX", "✕"); x.type = "button"; x.setAttribute("aria-label", "닫기"); x.onclick = close;
     var hd = mk("h3", "ai-h"); hd.appendChild(document.createTextNode("미니27 ")); vp = mk("span", "ai-v", "v" + VERSION); hd.appendChild(vp);
     box.appendChild(mk("div", "ai-grab")); box.appendChild(x); box.appendChild(hd);
-    var c1 = mk("div", "ai-card"); st = mk("p", "ai-st"); c1.appendChild(st);
+    var c1 = mk("div", "ai-card"); st = mk("p", "ai-st"); st.setAttribute("aria-live", "polite"); c1.appendChild(st);
     var row = mk("div", "ai-row ai-upd"); urow = row;
     var go = mk("button", "btn main", "업데이트"); go.type = "button"; gob = go; go.onclick = getNew;
     /* '새 버전 확인'은 동그란 아이콘 버튼(모든 앱 같게, 12/13 시안 3번) */
     var cb = mk("button", "btn ai-chk"); cb.type = "button"; cb.setAttribute("aria-label", "새 버전 확인"); cb.title = "새 버전 확인"; cb.onclick = function(){ check(); };
     var NS = "http://www.w3.org/2000/svg", sv = document.createElementNS(NS, "svg"); sv.setAttribute("viewBox", "0 0 24 24"); sv.setAttribute("aria-hidden", "true");
     ["M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4", "M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"].forEach(function(d){ var pa = document.createElementNS(NS, "path"); pa.setAttribute("d", d); sv.appendChild(pa); });
-    cb.appendChild(sv); cbb = cb; row.appendChild(cb); c1.appendChild(row); box.appendChild(c1);
+    cb.appendChild(sv); cbb = cb; row.appendChild(cb); c1.appendChild(row);
+    uhint = mk("p", null, "받은 파일을 열어 설치하면 돼요. 게임 기록은 그대로 남아요."); uhint.hidden = true; c1.appendChild(uhint);
+    box.appendChild(c1);
     // 내 기록 백업 (모든 앱 같은 자리: 상태 아래)
     if (window.MiniSave) {
       var cb2 = mk("div", "ai-card"); cb2.appendChild(mk("p", "ai-t", "내 기록 백업"));
@@ -136,7 +139,9 @@
     var c4 = mk("div", "ai-card"); c4.appendChild(mk("p", "ai-t", "개인정보"));
     var pv = mk("button", "btn", "개인정보처리방침 보기"); pv.type = "button";
     pv.onclick = function(){ close(); if (typeof window.showDoc === "function") window.showDoc("privacy"); };
-    var pr = mk("div", "ai-row"); pr.appendChild(pv); c4.appendChild(pr); box.appendChild(c4);
+    var pr = mk("div", "ai-row"); pr.appendChild(pv); c4.appendChild(pr);
+    var pg = mk("p", null, "다운로드 페이지: https://" + REPO.split("/")[0] + ".github.io/" + REPO.split("/")[1] + "/"); pg.style.userSelect = "text"; c4.appendChild(pg);
+    box.appendChild(c4);
     lay.appendChild(box); document.body.appendChild(lay);
     paint(); x.focus();
   }

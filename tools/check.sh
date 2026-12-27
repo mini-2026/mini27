@@ -13,7 +13,7 @@ chk "debuggable" grep -n "android:debuggable=\"true\"" $M
 chk "cleartext 차단" sh -c "grep -q 'usesCleartextTraffic=\"false\"' $M || echo 'usesCleartextTraffic=false 없음'"
 chk "allowBackup" sh -c "grep -q 'allowBackup=\"false\"' $M || echo 'allowBackup=false 없음'"
 chk "exported 화면" sh -c "grep -o '<[a-z]* [^>]*exported=\"true\"[^>]*' $M | grep -v MainActivity"
-chk "권한" sh -c "grep -o 'android.permission.[A-Z_]*' $M | sort -u | grep -vE 'INTERNET|POST_NOTIFICATIONS|SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM|RECEIVE_BOOT_COMPLETED|VIBRATE|WAKE_LOCK|REQUEST_INSTALL_PACKAGES'"
+chk "권한" sh -c "grep -o 'android.permission.[A-Z_]*' $M | sort -u | grep -vE 'INTERNET|POST_NOTIFICATIONS|SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM|RECEIVE_BOOT_COMPLETED|WAKE_LOCK|REQUEST_INSTALL_PACKAGES'"
 chk "provider 잠금" sh -c "grep -o '<provider [^>]*' $M | grep -v 'exported=\"false\"'"
 J=native/src/main/java/io/github/mini2026/mini27/MainActivity.java
 chk "앱 안 바로 설치 없음" sh -c "grep -l 'REQUEST_INSTALL_PACKAGES\|package-archive\|PackageInstaller\|installUpdate' $M $J 2>/dev/null"

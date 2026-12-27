@@ -440,7 +440,9 @@ body{
     linear-gradient(176deg,#F6F3FA 0%,#EDEAF6 42%,#E7EEF4 100%);
   color:var(--ink);
 }
-#app{padding-block:14px 100px}
+#app{padding-block:14px 112px}
+/* 내리는 도중에도 글이 버전 표시 뒤로 비치지 않게, 아래 메뉴 바로 위에서 목록이 배경색으로 옅어져요 (처음 화면은 그림이라 빼요) */
+body:not([data-screen="lobby"]):has(#nav:not([hidden]))::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(124px + env(safe-area-inset-bottom,0px));z-index:19;background:linear-gradient(to top,#fff8ec 82%,rgba(255,248,236,0));pointer-events:none}
 
 /* 상단 바 */
 .pill{
