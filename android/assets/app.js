@@ -447,12 +447,6 @@ function toast(msg, urgent){
   toastT = setTimeout(function(){ toastT = 0; t.hidden = true; if (toastQ.length) toast(toastQ.shift()); }, urgent ? 4000 : msg.length > 60 ? 7000 : 1700);
 }
 
-/* ───────── 별 아이콘 ───────── */
-function starSVG(on){
-  return '<svg class="star" viewBox="0 0 24 24" aria-hidden="true">' +
-    '<path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.5 1.28 6.55L12 17.3 6.12 20.5l1.28-6.55-4.9-4.5 6.65-.82z" ' +
-    'fill="'+(on?"#ffd45e":"#e0d8cc")+'" stroke="#4a3a2e" stroke-width="1.8" stroke-linejoin="round"/></svg>';
-}
 function starsHTML(n){
   var s = "";
   for (var i=0;i<5;i++) s += '<img class="star" src="img/ui_star'+(i<n?'':'0')+'.png" alt="" aria-hidden="true">';
@@ -1004,7 +998,6 @@ function renderMissions(){
 }
 
 /* ───────── 랭킹 ───────── */
-var rankTab = "total";
 var RANK_KEY = { dd:"dalyeo", nn:"neomeo", me:"meogeo", mj:"mujjil" };
 /* 탭에 맞는 내 기록: 종합은 4게임 합, 나머지는 그 게임 최고 기록 */
 function myBest(tab){
