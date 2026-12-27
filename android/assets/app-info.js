@@ -25,7 +25,7 @@
   }
   function paint(){
     if (btn){
-      btn.textContent = "v" + VERSION;
+      btn.textContent = "v" + VERSION.split(".").slice(0, 2).join("."); // 화면엔 앞 두 자리만, 전체 번호는 정보 창에
       btn.classList.toggle("new", hasNew());
       btn.setAttribute("aria-label", hasNew() ? "새 버전(v" + latest + ")이 나왔어요" : "버전 정보 v" + VERSION);
     }
