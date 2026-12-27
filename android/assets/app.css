@@ -7,7 +7,7 @@
   --ink:#4a3a2e; --muted:#8a7a6d; --line:rgba(74,58,46,.22);
   --n:#9fb3c8; --r:#5fa8f5; --e:#b06bf0; --l:#ffb020;
   --display:"Jua",system-ui,sans-serif;
-  color-scheme:light;
+  color-scheme:only light;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -547,7 +547,7 @@ body{
 /* 결과 */
 .resultCard{background:linear-gradient(180deg,#FFFFFF,#FAF8FC); border-radius:22px; box-shadow:var(--e2) !important}
 .bigScore{font-size:48px; letter-spacing:-.02em;
-  background:linear-gradient(180deg,#7E6CC8,#4F4190); -webkit-background-clip:text; background-clip:text; color:transparent}
+  color:var(--ink)}
 .scoreLabel{letter-spacing:.2em; color:var(--ink2)}
 .rw2{background:#FBF9FC; border:1px solid var(--hair); box-shadow:none; border-radius:14px}
 .resRow{background:#FBF9FC; border:1px solid var(--hair); border-radius:12px}

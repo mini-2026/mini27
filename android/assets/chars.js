@@ -2270,25 +2270,52 @@ function drawBody(ctx, c, t){
 /* 그림 스프라이트 — 받은 도트 그림이 있으면 코드 그림 대신 쓴다. 못 불러오면 예전 코드 그림 그대로 */
 /* 치장 그림 — 예전 벡터 치장이 차지하던 자리(상자: x,y,w,h)에 일러스트를 맞춰 넣는다 */
 var CSB = {"hat":{"bow":[-21,-23.2,40,8],"party":[-15.1,-45.9,28.3,33.4],"cap":[-18,-32.4,43.4,24.8],"flower":[-24.9,-29.1,20.5,19.8],"band":[-20.2,-21.5,36.5,9.6],"sprout":[-13.1,-36.9,24.3,20.6],"leafhat":[-17.9,-27.2,33.8,14.9],"beanie":[-17.4,-36.7,32.8,25.9],"straw":[-27.5,-28.4,53,21.6],"horn":[-15.7,-34.9,31.5,19.5],"antenna":[-11.5,-42,23,25.5],"chef":[-17.7,-40.4,33.5,27.4],"bucket":[-16.5,-36,31,22.9],"cowboy":[-28.5,-27.5,55,21],"witch":[-24.4,-49.9,46.8,40.3],"bandage":[-18.2,-29.4,35.9,18.4],"flowerc":[-18.2,-26.6,35.4,14.1],"pirate":[-18.4,-24.6,39.4,19.3],"tophat":[-23.4,-40,44.8,31],"phones":[-21.2,-34.4,40.5,29],"starclip":[-20.7,-26,20,13.6],"sunflower":[-26.1,-30.6,23,22],"mushroom":[-19.5,-27.5,37,16],"antlers":[-18.2,-39.9,36.5,23.9],"pilot":[-21.2,-31,40.5,22.1],"crownice":[-15.6,-34,29.3,22.1],"crown":[-15.6,-31,29.3,19.4],"halo":[-15.6,-34,29.3,12.8],"bone":[-8.7,-30.2,31.5,23.3],"cloud":[-19.6,-35.9,36.9,24.1],"cactus":[-17.2,-43.6,32.5,34.4],"cone":[-14.6,-43.7,26.9,40.5],"candle":[-18.4,-47.7,34.8,37.5],"helmet":[-24.4,-34.7,46.8,28.5],"propeller":[-18.5,-35.5,34.9,29.1],"pumpkin":[-17.5,-38.7,33,30.6],"laurel":[-17,-34.6,34,24.5],"bubblehat":[-20,-38.5,38,36.1]},"eye":{"glasses":[-20.1,-15.6,38.3,13.6],"patch":[-19.2,-17.2,36.5,14.8],"mask":[-19.2,-17.4,36.5,14.5],"heart":[-15.1,-14.4,28.3,11.6],"monocle":[-6.4,-16.4,22.4,21.5],"red3d":[-17.6,-15.5,33.3,12.9],"nerd":[-21.2,-17.4,40.5,16.3],"shades":[-20.5,-15.5,39,12.1],"oneeye":[-11.5,-18.6,21,18.9],"visor":[-20.4,-16.6,38.8,12.8],"goggles":[-23,-18.5,44,15.9],"gold":[-20.6,-16,39.3,14.3],"sleepmask":[-19.1,-16.7,36.3,13.9],"starpatch":[-19.2,-17.2,36.5,14.8],"cyber":[-6.5,-16.9,23.8,14.5],"bandaid":[-12.9,-11,23.8,15.3],"clownnose":[-8.7,-10.4,15.5,14.8],"moustache":[-17.1,-5.7,32.3,9.6],"pixelshade":[-20.2,-16.5,38.5,14.5],"snorkel":[-22,-30.1,43.3,29.8],"rainbowg":[-17.9,-16.1,33.8,14.5]},"neck":{"ribbon":[-15,1.6,28,8.4],"bandana":[-15.2,2,28.5,19.5],"bowtie":[-14.1,0,26.3,14.3],"tie":[-13,2.1,24,24.3],"scarf":[-15.2,2.1,28.5,23.3],"frill":[-17.2,-0.4,32.5,8.9],"bell":[-15.1,2.6,28.3,15.5],"lei":[-23.4,1.3,45.3,11.5],"neckband":[-15.2,1.8,28.5,8.9],"tielong":[-12,1.4,22,31.3],"scarf2":[-16.2,0.5,30.5,31.3],"whistle":[-21.2,3.4,40.4,17.4],"ruff":[-22.4,-1.1,42.8,14.3],"camera":[-14.2,0.5,26.5,22.5],"medal":[-9,1.4,16,23.8],"bowbig":[-17.4,-1.9,32.8,24.8],"shawl":[-19.4,0.6,36.8,20.1],"chain":[-23.1,2.6,44.3,18.3],"choker":[-15.2,1.8,28.5,12.6],"beads":[-23.9,2.6,45.8,9.8],"fur":[-24.2,-2.7,46.5,15.1],"lanyard":[-13.4,-0.4,24.8,27.5],"crystal":[-12.9,2.6,23.8,22],"starn":[-21.4,4,40.8,16.8],"pearl":[-21.9,3.5,41.8,8.8],"towel":[-14,-0.4,26,21.5],"ropeknot":[-16,0.9,30,16.6],"candyneck":[-16.7,6.4,31.5,10.8],"starbadge":[-16.1,1.5,32.3,17.3],"keyring":[-13,1.1,24,23.9],"harmonica":[-13.2,1.4,24.5,18.3],"binocular":[-12.1,-0.1,22.3,22.4],"feathercollar":[-17.5,2,33,22.5],"neckphones":[-19.6,0.4,37.3,21],"garland":[-17.1,2.3,32.3,14.9]},"back":{"pack":[-18.5,-10.6,35,35.6],"tail":[-37.4,-0.7,22.8,16.9],"shell":[-27.5,-10,53,39.1],"cape":[-22.5,-3.5,43,35.5],"balloons":[-28.1,-35,54.3,48.4],"shield":[-31.5,-7.9,27,34.9],"bigsword":[2.6,-23.7,23.3,58.6],"drumpack":[-23.5,-0.9,45,24.9],"umbrella":[-27.5,-31.9,53,56.9],"scarfcape":[-21.7,-1.9,41.5,32.9],"leafwing":[-30.2,-3.7,58.5,18.5],"bat":[-29.2,-7,56.5,22.9],"icewing":[-32.2,-8.6,62.5,22.5],"fairy":[-31.7,-11.1,61.5,31.3],"feather":[-29.7,-3,57.5,20.5],"rocket":[-22.2,-10.6,42.5,28.6],"bubblepack":[-27,-10.5,50,35.5],"flag":[11,-25.4,24.1,47.4],"lantern":[2,-15.5,22.5,35],"guitar":[-2.1,-22.4,29,50.6],"crystalwing":[-30.1,-10.5,58.3,23.3],"jet":[-20.2,-0.6,38.5,27.6],"starcape":[-22.5,-1.9,43,33.9],"wings":[-29.7,-3,57.5,20.5],"scroll":[-30,-12.4,57.5,41.3],"basket":[-19.5,-9,37,36],"ladder":[-27.2,-25,49.8,63],"broom":[-13,-12.1,39.6,54],"kite":[-43.9,-42.2,54.6,64.3],"board":[-14.6,-17.1,28.8,53.4],"windmill":[-25.9,-27.4,49.8,57.3],"fishtail":[-35.4,1.3,28.8,30.8],"beetlewing":[-26.6,3.3,51.3,23.5],"sunwing":[-32,0.6,62,26.3]}};
-var CSMH = { hat:30, eye:17, neck:22, back:46 };
-var CSW = { clownnose:8, bandaid:15 };
+var CSMH = { back:46 };
 var CSPEEK = { pack:1, rocket:1, jet:1, bubblepack:1, drumpack:1, basket:1 };
 function csImg(k){ var im = SPR[k]; return im && im.complete && im.naturalWidth ? im : null; }
-function wearImg(ctx, slot, id){
-  var b = CSB[slot] && CSB[slot][id], im = b && csImg("cs_"+slot+"_"+id);
-  if (!im) return false;
-  var iw = im.naturalWidth, ih = im.naturalHeight;
-  var k = Math.min(b[2]/iw, Math.max(b[3], CSMH[slot])/ih);
-  if (CSW[id]) k = CSW[id]/iw;                      /* 작은 얼굴 소품은 크기를 따로 */
-  var w = iw*k, h = ih*k, cx = b[0] + b[2]/2, y;
-  if (slot === "back" && CSPEEK[id]){                /* 몸에 다 가려지는 등 소품은 옆으로 살짝 비껴 보이게 */
-    ctx.translate(cx + 13, b[1] + b[3]/2); ctx.rotate(0.28);
-    ctx.drawImage(im, -w/2, -h/2, w, h); return true;
+/* 동물·자세마다 잰 자리(그림 px, x는 가운데 기준, y는 발에서 위로):
+   [머리x, 정수리y, 머리너비, 눈x, 눈y, 눈간격, 목x, 목y, 기울기(도)] — 그림을 바꾸면 여기도 다시 잰다 */
+var CA = {"rat":[0,165,108,-2,110,51,0,72,0],"ox":[0,178,106,0,124,55,0,76,0],"tiger":[0,184,122,0,128,53,0,82,0],"rabbit":[0,145,98,0,101,44,0,64,0],"dragon":[0,172,104,0,121,53,0,77,0],"snake":[-6,190,116,-6,140,63,-6,95,0],"horse":[0,183,98,0,121,52,0,74,0],"sheep":[0,188,104,0,115,48,0,78,0],"monkey":[0,180,112,0,118,47,0,77,0],"chicken":[-10,160,92,-10,115,49,-10,76,0],"dog":[0,188,106,0,131,53,0,80,0],"pig":[0,186,126,0,130,62,0,81,0],"rat_walk":[26,164,98,46,118,40,22,80,-2],"ox_walk":[8,177,104,11,128,50,12,82,-2],"tiger_walk":[4,184,116,9,130,48,5,87,-1],"rabbit_walk":[10,150,98,18,105,39,10,73,-1],"dragon_walk":[30,160,88,51,120,35,32,84,-3],"snake_walk":[42,160,94,55,120,43,48,84,-3],"horse_walk":[10,180,92,20,125,41,8,85,-3],"sheep_walk":[3,190,102,11,119,43,10,84,-1],"monkey_walk":[3,182,106,12,121,40,5,83,-1],"chicken_walk":[40,163,74,51,133,32,40,92,0],"dog_walk":[3,188,106,16,134,46,8,88,-1],"pig_walk":[0,186,120,10,133,53,3,84,-1],"rat_jump":[32,149,92,48,107,39,24,70,-3],"ox_jump":[8,174,100,13,131,46,12,84,-3],"tiger_jump":[5,183,114,10,132,46,8,87,-3],"rabbit_jump":[12,150,98,20,108,40,12,76,-3],"dragon_jump":[32,144,86,53,107,33,30,72,-4],"snake_jump":[40,156,94,53,115,43,44,80,-3],"horse_jump":[5,181,90,18,132,40,8,82,-3],"sheep_jump":[4,190,100,13,126,41,12,86,-2],"monkey_jump":[3,182,104,12,126,40,5,86,-3],"chicken_jump":[14,161,86,28,131,36,12,90,-1],"dog_jump":[5,185,102,13,135,41,8,86,-3],"pig_jump":[-3,184,114,8,135,50,-4,86,-4],"rat_hit":[13,167,100,27,119,43,12,79,-4],"ox_hit":[3,174,104,11,123,46,5,80,-5],"tiger_hit":[8,181,116,20,125,48,12,82,-6],"rabbit_hit":[6,150,100,17,105,41,5,72,-6],"dragon_hit":[8,158,90,20,119,40,12,80,-6],"snake_hit":[24,190,108,38,138,50,28,96,0],"horse_hit":[8,182,92,14,126,39,10,82,-6],"sheep_hit":[6,190,108,18,121,41,10,80,-6],"monkey_hit":[3,182,106,14,123,42,5,80,-5],"chicken_hit":[9,160,86,18,123,39,10,80,-3],"dog_hit":[8,185,104,18,131,45,12,85,-5],"pig_hit":[-8,184,122,4,133,54,-6,82,-5]};
+/* 모자: [너비/머리너비, 정수리에서 내려오는 깊이/머리너비, 옆 치우침] */
+var CHAT = {"antenna":[1,0.16],"antlers":[1.15,0.16],"band":[1.05,0.26],"bandage":[1.02,0.3],"beanie":[1.02,0.3],"bone":[0.7,0.05],"bow":[0.6,0.12],"bubblehat":[0.8,0.06],"bucket":[1.12,0.28],"cactus":[0.55,0.1],"candle":[0.5,0.1],"cap":[1.08,0.28],"chef":[0.85,0.18],"cloud":[0.9,0.02],"cone":[0.6,0.12],"cowboy":[1.3,0.2],"crown":[0.74,0.16],"crownice":[0.74,0.16],"flower":[0.46,0.22,0.3],"flowerc":[1,0.2],"halo":[0.8,0.14],"helmet":[1.12,0.28],"horn":[0.95,0.16],"laurel":[1.1,0.34],"leafhat":[1.12,0.2],"mushroom":[1.05,0.14],"party":[0.55,0.08],"phones":[1.36,1.0],"pilot":[1.18,0.72],"pirate":[1.14,0.3],"propeller":[1.05,0.28],"pumpkin":[0.8,0.08],"sprout":[0.46,0.08],"starclip":[0.42,0.22,0.3],"straw":[1.35,0.2],"sunflower":[0.42,0.2,0.3],"tophat":[0.95,0.12],"witch":[1.3,0.18]};
+/* 얼굴: [너비, x, y] 모두 눈 간격 기준 */
+var CEYE = {"glasses":[2.35,0,0],"gold":[2.35,0,0],"nerd":[2.3,0,-0.08],"heart":[2.3,0,0],"red3d":[2.3,0,-0.12],"shades":[2.3,0,-0.12],"pixelshade":[2.3,0,-0.12],"rainbowg":[2.3,0,-0.12],"goggles":[2.45,0,0],"snorkel":[2.4,0,-0.05],"cyber":[2.3,0,0],"mask":[2.45,0,0],"sleepmask":[2.3,0,-0.05],"patch":[2,-0.28,-0.02],"starpatch":[2,-0.32,0],"monocle":[0.95,0.57,0.08],"bandaid":[0.6,-0.55,0.5],"clownnose":[0.42,0,0.3],"moustache":[0.95,0,0.55],"oneeye":[1.45,0,0.6]};
+/* 목: [너비/머리너비, 위에서 잘라낼 비율] — 목 뒤로 넘어간 고리는 그리지 않는다 */
+var CNECK = {"bandana":[0.52,0],"beads":[0.62,0.42],"bell":[0.6,0.2],"binocular":[0.5,0.3],"bowbig":[0.5,0],"bowtie":[0.44,0],"camera":[0.5,0.15],"candyneck":[0.64,0.42],"chain":[0.62,0.42],"choker":[0.6,0.36],"crystal":[0.36,0.1],"feathercollar":[0.8,0],"frill":[0.68,0],"fur":[0.6,0],"garland":[0.62,0],"harmonica":[0.5,0.25],"keyring":[0.34,0.1],"lanyard":[0.4,0.1],"lei":[0.7,0.42],"medal":[0.4,0],"neckband":[0.6,0.38],"neckphones":[0.62,0],"pearl":[0.62,0.42],"ribbon":[0.46,0],"ropeknot":[0.62,0.42],"ruff":[0.78,0.1],"scarf":[0.62,0],"scarf2":[0.56,0],"shawl":[0.8,0],"starbadge":[0.3,0],"starn":[0.5,0.1],"tie":[0.34,0],"tielong":[0.34,0],"towel":[0.62,0],"whistle":[0.46,0.25]};
+var CFLIP = { cap:1, propeller:1, pirate:1 };       /* 옆모습에서 챙은 앞, 매듭은 뒤로 */
+function wearImg(ctx, slot, id, a, side){
+  var im = csImg("cs_"+slot+"_"+id), b = CSB[slot] && CSB[slot][id];
+  if (!im || !b || !a) return false;
+  var P = 52/192, iw = im.naturalWidth, ih = im.naturalHeight, hw = a[2]*P, rot = a[8]*Math.PI/180, w, h, v;
+  if (slot === "back"){
+    var s = a[2]/118;
+    ctx.translate((a[6] - (side ? a[2]*0.12 : 0))*P, 21 - a[7]*P); ctx.scale(s, s);
+    var k = Math.min(b[2]/iw, Math.max(b[3], CSMH.back)/ih), cx = b[0] + b[2]/2, cy = b[1] + b[3]/2;
+    w = iw*k; h = ih*k;
+    cy = Math.min(cy, (1 + a[7]*P)/s - h/2);         /* 발밑으로 삐져나오지 않게 */
+    if (CSPEEK[id]){ ctx.translate(cx + (side ? -13 : 13), cy); ctx.rotate(side ? -0.28 : 0.28); ctx.drawImage(im, -w/2, -h/2, w, h); }
+    else ctx.drawImage(im, cx - w/2, cy - h/2, w, h);
+    return true;
   }
-  if (slot === "hat") y = b[1] + b[3] - h;          /* 모자는 머리에 얹히게 아래를 맞춘다 */
-  else if (slot === "neck") y = b[1];               /* 목 소품은 목에서 아래로 */
-  else y = b[1] + b[3]/2 - h/2;
-  ctx.drawImage(im, cx - w/2, y, w, h);
+  if (slot === "neck"){
+    v = CNECK[id] || [0.6, 0];
+    var ch = ih*(1 - v[1]), k2 = Math.min(v[0]*hw/iw, a[7]*P*0.8/ch);
+    ctx.translate(a[6]*P, 22 - a[7]*P); ctx.rotate(rot/2);
+    ctx.drawImage(im, 0, ih - ch, iw, ch, -iw*k2/2, -hw*0.03, iw*k2, ch*k2);
+    return true;
+  }
+  if (slot === "eye" && id !== "visor"){
+    v = CEYE[id] || [2.3, 0, 0]; var ed = a[5]*P;
+    w = Math.min(v[0]*ed, hw*1.02); h = ih*w/iw;
+    ctx.translate(a[3]*P, 22 - a[4]*P); ctx.rotate(rot);
+    ctx.drawImage(im, v[1]*ed - w/2, v[2]*ed - h/2, w, h);
+    return true;
+  }
+  v = id === "visor" ? [1.08, 0.3] : (CHAT[id] || [1, 0.2]);
+  w = v[0]*hw; h = ih*w/iw;
+  ctx.translate(a[0]*P, 22 - a[1]*P); ctx.rotate(rot);
+  if (side && CFLIP[id]) ctx.scale(-1, 1);
+  ctx.drawImage(im, (v[2]||0)*hw - w/2, v[1]*hw - h, w, h);
   return true;
 }
 var SPR = {}, SPR_LEFT = 0;
@@ -2350,16 +2377,20 @@ function drawChar(ctx, c, cos, o){
   /* 치장은 벡터(CV)가 있으면 그걸 쓰고, 없으면 옛 픽셀 스프라이트로 떨어진다.
      본체만 픽셀이고 치장은 벡터라 결이 다르지만, 게임 안의 다른 그림(보스·바구니)이
      이미 벡터이고 그게 더 낫다는 평을 받았다. */
+  var spi = sprOf(c, o.pose), side = !!(o.pose && spi && spi === SPR[c.id+"_"+o.pose]);
+  var anc = spi ? CA[side ? c.id+"_"+o.pose : c.id] : null;
+  if (o.face < 0) ctx.scale(-1, 1);                 /* 그림·치장을 함께 뒤집는다 */
   function wear(slot, id){
     if (!id || id === "none") return;
-    ctx.save(); ctx.imageSmoothingEnabled = true; var ok = wearImg(ctx, slot, id); ctx.restore(); if (ok) return;
+    ctx.save(); ctx.imageSmoothingEnabled = true; var ok = wearImg(ctx, slot, id, anc, side); ctx.restore(); if (ok) return;
     var v = CV[slot] && CV[slot][id];
-    if (v){ ctx.save(); v(ctx, t/1000); ctx.restore(); return; }
+    if (v){ ctx.save();
+      if (anc && slot === "eye"){ var es = anc[5]*52/192/19; ctx.translate(anc[3]*52/192, 22 - anc[4]*52/192); ctx.rotate(anc[8]*Math.PI/180); ctx.scale(es, es); ctx.translate(0, 9); }
+      v(ctx, t/1000); ctx.restore(); return; }
   }
   if (cos.fx   && FX[cos.fx] && FX[cos.fx].mode === "halo") paintFx(ctx, cos.fx, t/1000);
   wear("back", cos.back);
-  var spi = sprOf(c, o.pose);
-  if (spi) drawSpr(ctx, spi, o.face || 1); else drawBody(ctx, c, t/1000);
+  if (spi) drawSpr(ctx, spi, 1); else drawBody(ctx, c, t/1000);
   wear("neck", cos.neck);
   wear("eye",  cos.eye);
   wear("hat",  cos.hat);
@@ -2367,6 +2398,13 @@ function drawChar(ctx, c, cos, o){
   ctx.restore();
 }
 
+/* 쓴 모자 꼭대기가 기준점에서 얼마나 위인지 */
+function hatTop(c, cos){
+  var a = CA[c.id], id = cos && cos.hat, im = id && id !== "none" && csImg("cs_hat_"+id);
+  if (!a || !im) return 0;
+  var v = CHAT[id] || [1, 0.2], P = 52/192;
+  return a[1]*P - 22 + a[2]*P*(v[0]*im.naturalHeight/im.naturalWidth - v[1]);
+}
 function paint(el, c, cos, opt){
   if (!el || !c) return;
   opt = opt || {};
@@ -2391,7 +2429,9 @@ function paint(el, c, cos, opt){
     ctx.restore();
   }
   var s = (opt.scale || 1) * Math.min(w,h) / 86;
-  ctx.translate(w/2, h/2 + 7*s);
+  var foot = h/2 + 29*s, ht = hatTop(c, cos);
+  if (ht) s = Math.min(s, (foot - 1)/(22 + ht));     /* 높은 모자가 칸 위로 잘리지 않게 */
+  ctx.translate(w/2, foot - 22*s);
   drawChar(ctx, c, cos, { scale:s, shadow:opt.shadow, bob:opt.bob||0, tilt:opt.tilt||0,
                           silhouette:opt.silhouette, sparkle:opt.sparkle });
 }
