@@ -213,6 +213,7 @@ var Scene = (function(){
     var t  = o.t || 0, sc = o.scroll || 0;
 
     var BGM = { meadow:"meadow", sky:"sky", dusk:"dusk", snow:"snow", forest:"night", night:"night", desert:"desert", space:"space", moon:"space", mint:"mint", cave:"cave", lava:"lava", gold:"gold", abyss:"abyss" };
+    if (o.only !== "ground"){
     var bi = gimg("bg_" + (BGM[name] || (T[name] ? "" : "meadow")));
     if (bi){
       /* 비율 그대로 덮기(가로가 남으면 가운데만) — 늘려 그리면 그림이 찌그러진다 */
@@ -229,6 +230,8 @@ var Scene = (function(){
     hills(ctx, th.far, gy - 36, 26, 420, -sc*0.28);
     hills(ctx, th.mid, gy - 10, 18, 260, -sc*0.55);
     }
+    }
+    if (o.only === "sky") return th;
 
     /* 땅 — 일러스트 바닥 띠를 옆으로 이어 깐다. 그림의 땅 표면(GRT)을 gy에 맞춘다 */
     var GRM = { meadow:"meadow", dusk:"meadow", sky:"meadow", mint:"meadow", candy:"meadow", grape:"meadow",
@@ -272,7 +275,33 @@ function stTag(i, st){   return i < st.length ? st[i].tg : "기록 도전! 코�
 function endless(cap, v, over){ return Math.min(2.0, Math.min(cap, v) + Math.max(0, over-9)*0.01); }
 /* 한 단계 안에서도 시간이 지날수록 조금씩 빨라진다 (40초에 +8%까지) */
 function ramp(g){ return 1 + Math.min(0.08, (g.stT || 0) * 0.002); }
+/* 단계가 넘어가는 순간 — 네 게임이 같은 느낌이어야 한다: 배경은 서서히(또는 앞에서부터) 바뀌고,
+   속도는 EASE초 동안 이어지고, 캐릭터는 제자리에서 계속 움직인다 */
+var EASE = 1.2;
+function smooth(x){ x = clamp(x, 0, 1); return x*x*(3-2*x); }
+function easeV(g, v){
+  if (g.vFrom && g.inT < EASE) v = lerp(g.vFrom, v, smooth(g.inT/EASE));
+  g.vNow = v; return v;
+}
+/* edge를 주면 땅은 그 x좌표 오른쪽부터 새 단계 땅이다 (달리는 게임) */
+function paintShift(ctx, g, o, edge){
+  if (!g.bgWas || (edge == null ? g.inT >= EASE : edge < -90)){ g.bgWas = null; Scene.paint(ctx, g.bgNow, o); return; }
+  var k = smooth(g.inT/EASE), i, x0;
+  function part(name, only, a){ ctx.save(); ctx.globalAlpha = a; o.only = only; Scene.paint(ctx, name, o); ctx.restore(); }
+  part(g.bgWas, "sky", 1); part(g.bgNow, "sky", k);
+  part(g.bgWas, "ground", 1);
+  if (edge == null){ part(g.bgNow, "ground", k); return; }
+  for (i=0;i<9;i++){                       /* 경계 160px은 여덟 줄로 나눠 섞는다 */
+    x0 = edge - 80 + i*20;
+    if (x0 >= FW || (i < 8 && x0 + 20 <= 0)) continue;
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, -EXT, i < 8 ? 20 : FW + 200, VH); ctx.clip();
+    part(g.bgNow, "ground", (i+1)/9); ctx.restore();
+  }
+}
 function setStage(g, i, st){
+  var nb = st[Math.min(i, st.length-1)].bg;
+  if (typeof nb === "string"){ g.bgWas = i > 0 && g.bgNow !== nb ? g.bgNow : null; g.bgNow = nb; }
+  g.vFrom = i > 0 ? g.vNow || 0 : 0; g.inT = 0;
   g.stT = 0;
   g.stageName = stLabel(i, st); g.stageTag = stTag(i, st); g.bannerSub = stSub(i, st);
   g.endless = i >= st.length;
@@ -328,6 +357,8 @@ Base.prototype.tickCommon = function(dt){
   this._real = now;
   this.grace = Math.max(0, (this.grace || 0) - dt);
   this.stT = (this.stT || 0) + dt;
+  this.inT = (this.inT || 0) + dt;
+  this.soft = Math.max(0, (this.soft || 0) - dt);   /* 단계가 막 바뀐 동안의 유예 — 맞은 모습(inv)으로 보이지 않게 따로 센다 */
   this.flash = Math.max(0, this.flash - dt*3);
   this.shake = 0;                        /* 흔들림 기능 제거 — 어느 게임이 값을 넣어도 화면은 안 흔들린다 */
   this.inv   = Math.max(0, this.inv - dt);
@@ -405,9 +436,8 @@ function makeDalyeo(char){
   g.px = CW/2; g.py = 0; g.steer = 1;
   g.ang = 0; g.angTo = 0; g.randT = 0; g.warn = 0;
   g.obs = []; g.gems = []; g.paws = []; g.pawAcc = 0;
-  var FAR = 520, TURN = .8, EASE = 1.2;
-  function smooth(x){ x = clamp(x, 0, 1); return x*x*(3-2*x); }
-  g.spd = 0; g.streak = 60; g.inT = 9;
+  var FAR = 520, TURN = .8;
+  g.streak = 60;
   g.traveled = 0; g.lastHole = null; g.fUp = -400; g.bob = 0; g.anim = 0; g.grace = 0;
 
   function cfg(){
@@ -424,7 +454,7 @@ function makeDalyeo(char){
     /* 단계가 넘어가는 순간을 이어 준다: 새 풍경은 화면 밖 앞쪽(FAR)에서 시작해 달려 들어가고,
        속도와 회전은 뚝 바뀌지 않고 서서히 바뀐다 */
     g.bgOld = was && was !== s.bg ? was : null; g.bgY = g.py - FAR;
-    g.spFrom = i > 0 ? g.spd : 0; g.inT = 0; g.rotF = g.ang;
+    g.rotF = g.ang;
     /* 단계가 바뀌어도 캐릭터 자리·남은 장애물은 그대로 — 순간이동 없음.
        좌표계를 0으로 당기지 않고 거리만 새로 센다. */
     if (i === 0){ g.px=CW/2; g.py=0; g.steer=1; g.fUp=-400; g.lastHole=null; g.obs=[]; g.gems=[]; g.paws=[]; }
@@ -459,7 +489,6 @@ function makeDalyeo(char){
     g.tickCommon(dt);
     g.bob = Math.max(0, g.bob - dt*4);
     g.anim += dt;
-    g.inT += dt;
     var d = wrapAng(g.angTo - g.ang);
     if (g.inT < TURN) g.ang = g.rotF + wrapAng(g.angTo - g.rotF) * smooth(g.inT/TURN);
     else if (Math.abs(d) > 0.0005) g.ang += d * (1 - Math.pow(0.008, dt));
@@ -469,9 +498,7 @@ function makeDalyeo(char){
     var c = cfg(), s = c.s;
     var t = clamp(g.traveled / s.dist, 0, 1);
     g.prog = t;
-    var speed = lerp(s.sp[0], s.sp[1], t) * c.boost;
-    if (g.spFrom && g.inT < EASE) speed = lerp(g.spFrom, speed, smooth(g.inT/EASE));
-    g.spd = speed;
+    var speed = easeV(g, lerp(s.sp[0], s.sp[1], t) * c.boost);
     g.streak += (clamp(60 + t*70, 60, 140) - g.streak) * Math.min(1, dt*3);
     if (g.bgOld && g.bgY - g.py > 460) g.bgOld = null;      /* 지난 풍경이 화면 뒤로 다 지나갔다 */
     var steerV = s.st * c.boost;   /* 이동 속도 능력은 뺐다 — 빠를수록 구멍을 지나쳐 오히려 점수가 낮았다(12/23 테스트) */
@@ -841,7 +868,8 @@ function makeNeomeo(char){
     g.stageIdx = i;
     /* 화면에 있던 친구는 그대로 두고, 새 단계 장애물만 조금 뒤부터 깐다 */
     g.traveled=0; g.frontier = Math.max(g.frontier, g.x + 560);
-    g.inv = Math.max(g.inv,.7); g.banner = 1.3;
+    g.soft = .7; g.banner = 1.3;
+    g.edgeX = g.x + FW;                 /* 새 단계 땅이 시작되는 곳 — 화면 오른쪽 밖에서 다가온다 */
     setStage(g, i, NN.stages);
   }
   enter(0);
@@ -889,8 +917,9 @@ function makeNeomeo(char){
     var gap   = speed * gapT;
     var live  = g.banner <= 0.55;
 
-    g.x += speed*dt; g.traveled += speed*dt; g.run += speed*dt;
-    g.addScore(speed*dt*0.1);
+    var move = easeV(g, speed);          /* 장애물 간격은 speed로 — 이어 주는 동안에도 울타리 넘는 거리가 그대로다 */
+    g.x += move*dt; g.traveled += move*dt; g.run += move*dt;
+    g.addScore(move*dt*0.1);
 
     var i;
 
@@ -924,7 +953,7 @@ function makeNeomeo(char){
       }
       if (f.x < g.x-240){ g.foes.splice(i,1); continue; }
       /* 무적 중에도 발판은 밟힌다 — 안 그러면 무적이 끝나는 순간 울타리에 또 맞는다 */
-      if (f.pass || (g.inv>0 && f.k!=="step")) continue;
+      if (f.pass || ((g.inv>0 || g.soft>0) && f.k!=="step")) continue;
       var fy=f.y+f.vyo, fL=f.x-f.w/2, fT=fy-f.h;
       if (!aabb(pL,pT,pw,ph,fL,fT,f.w,f.h)) continue;
 
@@ -940,7 +969,7 @@ function makeNeomeo(char){
         pT = g.y-ph; pB = g.y;
       } else if (g.safe>0 && f.k!=="wall") {
         f.pass = 1;                        /* 착지 여유 동안 닿은 친구는 끝까지 그냥 지나간다 */
-      } else if (g.inv<=0) {
+      } else if (g.inv<=0 && !(g.soft>0)) {
         g.burst(g.x, g.y-20, "#ff8d7a", 13);
         g.hurt();
       }
@@ -1051,7 +1080,7 @@ function makeNeomeo(char){
     /* 하늘·먼산·가까운산·땅을 Scene이 다른 속도로 깔아 준다.
        구름을 직접 굴리던 코드는 Scene 안으로 들어갔다. */
     ctx.translate(0, EXT);
-    Scene.paint(ctx, cfg().s.bg, { y:GY, t:g.time, scroll:g.x });
+    paintShift(ctx, g, { y:GY, t:g.time, scroll:g.x }, g.edgeX - g.x + PX);
 
     for (i=0;i<g.foes.length;i++){
       var f=g.foes[i], fx=f.x-g.x+PX;
@@ -1066,6 +1095,7 @@ function makeNeomeo(char){
     if (!g.over){
       ctx.save();
       if (g.inv>0 || g.safe>0) ctx.globalAlpha = 0.5;   /* 무적 표시 — 깜빡임 대신 반투명 유지 */
+      else if (g.soft>0) ctx.globalAlpha = 1 - .5*smooth(g.soft/.4)*smooth(g.inT/.2);
       ctx.translate(PX, g.y-18);
       var hop = g.onGround ? Math.abs(Math.sin(g.run*0.035))*0.5 : 1.1;
       Chars.drawChar(ctx, g.char, g.cos, { scale:1.42, bob:hop, tilt:0.6, pose:g.inv>0?"hit":(g.onGround?"walk":"jump") });
@@ -1197,18 +1227,21 @@ function makeEat(char){
   function enter(i){
     g.stageIdx = i;
     var c = cfg(), s = c.s;
-    g.got = 0; g.items = []; g.spawnT = 0.6; g.px = FW/2; g.dir = 1;
+    g.got = 0; g.spawnT = 0.6;
+    if (i === 0){ g.items = []; g.px = FW/2; g.dir = 1; }
+    /* 떨어지던 과일은 마저 떨어진다(받으면 점수만, 놓쳐도 괜찮다). 폭탄은 스르르 사라진다 */
+    g.items.forEach(function(it){ it.old = true; });
     g.flip = 0; g.warnT = 0;
     g.flipT = s.flip ? s.flip.every : 0;
     g.order = null;
     if (s.order) newOrder();
-    g.inv = Math.max(g.inv,.5); g.banner = 1.3;
+    g.banner = 1.3;
     setStage(g, i, EA.stages);
   }
   enter(0);
   g._enter = enter;
 
-  g.tap = function(){ if (!g.over && g.banner <= 0.55) g.dir *= -1; };
+  g.tap = function(){ if (!g.over && (g.stageIdx > 0 || g.banner <= 0.55)) g.dir *= -1; };
 
   g.update = function(dt){
     g.tickCommon(dt);
@@ -1217,7 +1250,9 @@ function makeEat(char){
 
     var c = cfg(), s = c.s, i;
     g.prog = clamp(g.got / c.need, 0, 1);
-    if (g.banner > 0.55) return;
+    var live = g.banner <= 0.55;        /* 띠가 내려오는 동안에도 캐릭터와 남은 과일은 움직인다. 새 규칙만 기다린다 */
+    if (!live && g.stageIdx === 0) return;
+    if (live){
     g.orderSafe = Math.max(0, (g.orderSafe || 0) - dt);
     g.flipSafe = Math.max(0, (g.flipSafe || 0) - dt);
 
@@ -1247,13 +1282,14 @@ function makeEat(char){
         else { g.flip = 1; g.flipT = s.flip.dur; g.warnT = 0; }
       }
     }
+    }
 
-    g.px += g.dir * s.mv * c.boost * g.ctl * dt;
+    g.px += g.dir * easeV(g, s.mv * c.boost) * g.ctl * dt;
     g.step2 += dt;
     if (g.px < EA.PAD){ g.px = EA.PAD; g.dir = 1; }
     if (g.px > FW-EA.PAD){ g.px = FW-EA.PAD; g.dir = -1; }
 
-    g.spawnT -= dt;
+    if (live) g.spawnT -= dt;
     if (g.spawnT <= 0){
       g.spawnT = lerp(s.rate[0], s.rate[1], g.prog) / c.boost;
       var n = 1;
@@ -1274,7 +1310,7 @@ function makeEat(char){
           if (gap > best){ best = gap; ix = cx; }
         }
         xs.push(ix);
-        g.items.push({ x:ix, x0:ix, y:-20-EXT, bad:isBad, def:def, rot:rnd(-1,1), t:rnd(0,6),
+        g.items.push({ x:ix, x0:ix, sw:sw, y:-20-EXT, bad:isBad, def:def, rot:rnd(-1,1), t:rnd(0,6),
                        /* 판이 길어져 떨어지는 길이 늘었다 — 너무 쉬워지지 않게 속도를 조금 올린다(시간은 약 1.15배) */
                        v:lerp(s.fall[0], s.fall[1], g.prog)*c.boost*(EA.MY+20+EXT)/((EA.MY+20)*1.15) });
       }
@@ -1283,10 +1319,11 @@ function makeEat(char){
     for (i=g.items.length-1;i>=0;i--){
       var it = g.items[i];
       it.y += it.v*dt; it.rot += dt*1.5; it.t += dt;
-      if (s.sway) it.x = clamp(it.x0 + Math.sin(it.t*2.1)*s.sway, 28, FW-28);
+      if (it.sw) it.x = clamp(it.x0 + Math.sin(it.t*2.1)*it.sw, 28, FW-28);
+      if (it.old && it.bad){ if (g.inT > .4) g.items.splice(i,1); continue; }
       if (it.y > FH+30){
         /* 받아야 했던 과일을 놓쳤을 때만 콤보가 끊긴다 — 일부러 피한 과일은 그대로 */
-        var shouldCatch = !it.bad && g.flip <= 0 &&
+        var shouldCatch = !it.old && !it.bad && g.flip <= 0 &&
               !(s.order && g.order && it.def.k !== g.order.k);
         if (!it.hit && shouldCatch) g.combo = 0;
         g.items.splice(i,1); continue;
@@ -1294,6 +1331,12 @@ function makeEat(char){
       if (it.hit) continue;
       if (Math.abs(it.y - EA.MY) < 20 && Math.abs(it.x - g.px) < 28){
         it.hit = true;
+        if (it.old){                      /* 지난 단계 과일 — 새 규칙과 상관없이 점수만 */
+          var og = Math.round(it.def.v + (Math.min(Math.max(g.combo,1),30)-1)*35);
+          g.addScore(og); g.burst(it.x, it.y, it.def.c, 10);
+          g.pop(it.x, it.y-24, "+"+Math.round(og*g.mult), "#FFD45E");
+          g.items.splice(i,1); continue;
+        }
         /* 거꾸로 구간에선 좋은 것과 나쁜 것이 통째로 뒤바뀐다 */
         var harmful = g.flip > 0 ? !it.bad : it.bad;
         if (harmful){
@@ -1335,7 +1378,7 @@ function makeEat(char){
               } else newOrder();
             }
           }
-          if (g.got >= c.need){ g.addScore(1200); enter(g.stageIdx+1); return; }
+          if (g.got >= c.need){ g.addScore(1200); g.items.splice(i,1); enter(g.stageIdx+1); return; }
         }
         g.items.splice(i,1);
       }
@@ -1345,7 +1388,7 @@ function makeEat(char){
   g.drawField = function(ctx){
     var i;
     ctx.translate(0, EXT);
-    Scene.paint(ctx, cfg().s.bg, { y:FH-48, t:g.time, scroll:g.time*22 });
+    paintShift(ctx, g, { y:FH-48, t:g.time, scroll:g.time*22 });
 
     /* 과수원 — 위에서 과일이 떨어지는 이유를 화면이 설명해 줘야 한다 */
     var bsh = gimg("gr_bush");
@@ -1376,6 +1419,7 @@ function makeEat(char){
     for (i=0;i<g.items.length;i++){
       var it = g.items[i];
       ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot*0.18);
+      if (it.old && it.bad) ctx.globalAlpha = 1 - smooth(g.inT/.4);
       drawItem(ctx, it.def, g.time, EA.ITEM);
       ctx.restore();
     }
@@ -1570,8 +1614,12 @@ function makeBattle(char){
   function enter(i){
     g.stageIdx = i;
     var c = cfg(), s = c.s;
-    g.killed = 0; g.foes = []; g.shots = []; g.spawnT = 0.9; g.px = FW/2;
-    g.inv = Math.max(g.inv,.6); g.banner = 1.4;   /* choosing은 건드리지 않는다 — 단계를 끝낸 처치로 레벨업하면 강화창이 사라졌다 */
+    g.killed = 0; g.spawnT = 0.9;
+    /* 남은 적은 스르르 사라지고, 쓰러지던 적과 날아가던 화살은 마저 끝난다. 캐릭터는 그 자리에서 계속 걷는다 */
+    g.ghost = i > 0 ? g.foes.filter(function(f){ return !(f.dead > 0); }) : [];
+    g.foes = i > 0 ? g.foes.filter(function(f){ return f.dead > 0; }) : [];
+    if (i === 0){ g.shots = []; g.px = FW/2; }
+    g.banner = 1.4;   /* choosing은 건드리지 않는다 — 단계를 끝낸 처치로 레벨업하면 강화창이 사라졌다 */
     g.boss = null; g.waveT = (s.wave ? s.wave.every : 0);
     setStage(g, i, MJ.stages);
     /* 무기는 한 판 내내 고정이다. 단계마다 바꾸면 방금 익힌 감각이 매번 리셋돼서
@@ -1579,7 +1627,7 @@ function makeBattle(char){
     */
     if (s.boss){
       var hp = 26 + Math.round(g.stageIdx*6);
-      g.boss = { x: FW-70, hp:hp, maxHp:hp, v:34, t:0, flash:0, dead:0, swing:0, atk:1.9, wind:0 };
+      g.boss = { x: g.px > FW/2 ? 70 : FW-70, hp:hp, maxHp:hp, v:34, t:0, flash:0, dead:0, swing:0, atk:1.9, wind:0 };
     }
   }
   /* 입자 상한 — 떼를 빠른 무기로 치면 한 번에 수십 개씩 쌓인다 */
@@ -1618,7 +1666,7 @@ function makeBattle(char){
   }
 
   g.tap = function(x, y){
-    if (g.over || g.banner > 0.55) return;
+    if (g.over || (g.banner > 0.55 && (g.stageIdx === 0 || g.choosing))) return;
     if (g.choosing){
       /* 방향을 바꾸려던 터치가 창이 뜨자마자 카드를 고르지 않게 0.4초는 받지 않는다 */
       if (g.chooseT < 0.4) return;
@@ -1749,11 +1797,12 @@ function makeBattle(char){
     g.prog = s.boss && g.boss
       ? clamp(1 - g.boss.hp/g.boss.maxHp, 0, 1)
       : clamp(g.killed / c.need, 0, 1);
-    if (g.banner > 0.55) return;
+    var live = g.banner <= 0.55;        /* 띠가 내려오는 동안에는 걷기만 한다 */
+    if (!live && g.stageIdx === 0) return;
 
     /* 파도 — 때가 되면 정원을 무시하고 한꺼번에 쏟아지고, 그 뒤엔 잠시 빈다.
        "쉬지 않고 많이"보다 "몰렸다 비었다"가 훨씬 읽기 쉽다. */
-    if (s.wave){
+    if (s.wave && live){
       g.waveT -= dt;
       if (g.waveT <= 0){
         g.waveT = s.wave.every / c.boost;
@@ -1783,11 +1832,13 @@ function makeBattle(char){
       if (g.px < -18) g.px = FW + 18;
       if (g.px > FW + 18) g.px = -18;
     } else {
-      if (g.px < MJ.PAD){ g.px = MJ.PAD; g.face = 1; }
-      if (g.px > FW-MJ.PAD){ g.px = FW-MJ.PAD; g.face = -1; }
+      /* 보스 단계에서 화면 끝에 걸친 채 넘어왔으면 걸어서 들어온다 */
+      var walkIn = g.stageIdx > 0 && g.inT < 1;
+      if (g.px < MJ.PAD){ if (!walkIn) g.px = MJ.PAD; g.face = 1; }
+      if (g.px > FW-MJ.PAD){ if (!walkIn) g.px = FW-MJ.PAD; g.face = -1; }
     }
 
-    if (g.cd <= 0 && (g.wp.type === "shot" || meleeTarget())) attack();
+    if (live && g.cd <= 0 && (g.wp.type === "shot" || meleeTarget())) attack();
 
     /* ── 발사체 ── */
     for (i=g.shots.length-1;i>=0;i--){
@@ -1805,7 +1856,7 @@ function makeBattle(char){
           sh.seen.push(tf); damage(tf, sh.dmg, sh.x);
         } else { damage(tf, sh.dmg, sh.x); hit = true; break; }
       }
-      if (!hit && g.boss && g.boss.dead <= 0 && Math.abs(g.boss.x - sh.x) < 30){
+      if (!hit && live && g.boss && g.boss.dead <= 0 && Math.abs(g.boss.x - sh.x) < 30){
         if (!sh.pierce){ hitBoss(sh.dmg); hit = true; }
         else if (sh.seen.indexOf(g.boss) < 0){ sh.seen.push(g.boss); hitBoss(sh.dmg); }
       }
@@ -1815,7 +1866,7 @@ function makeBattle(char){
     /* ── 졸개 소환 ── */
     var alive = 0;
     for (i=0;i<g.foes.length;i++) if (g.foes[i].dead <= 0) alive++;
-    g.spawnT -= dt;
+    if (live) g.spawnT -= dt;
     if (g.spawnT <= 0 && alive < s.max){
       g.spawnT = lerp(s.rate[0], s.rate[1], g.prog) / c.boost;
       var hp = Math.round(rnd(s.hp[0], s.hp[1])) + c.hpUp;
@@ -1899,7 +1950,7 @@ function makeBattle(char){
 
     /* ── 보스 ── */
     var b = g.boss;
-    if (b){
+    if (b && live){
       if (b.dead > 0){
         b.dead -= dt;
         if (b.dead <= 0){ g.boss = null; stageDone(); return; }
@@ -1932,7 +1983,7 @@ function makeBattle(char){
 
   /* 배경 — 단계마다 분위기가 완전히 달라야 한다. Scene이 레이어를 깔아 준다. */
   function paintBg(ctx){
-    Scene.paint(ctx, cfg().s.bg, { y:GY, t:g.time, scroll:g.px*0.12 });
+    paintShift(ctx, g, { y:GY, t:g.time, scroll:g.px*0.12 });
   }
 
   function hitGlow(ctx, paint){
@@ -1993,6 +2044,7 @@ function makeBattle(char){
   /* 보스 — 커다란 고양이. 몸 색은 지금 든 무기 색을 따라간다. */
   function drawBoss(ctx, b){
     ctx.save(); ctx.translate(b.x, GY);
+    if (g.inT < .5) ctx.globalAlpha = smooth(g.inT/.5);      /* 보스는 서서히 나타난다 */
     if (b.dead > 0){ ctx.globalAlpha = Math.max(0, b.dead/0.9); ctx.rotate((1-b.dead/0.9)*0.5); }
     var sway = Math.sin(b.t*3)*3;
     ctx.translate(sway, 0);
@@ -2308,6 +2360,10 @@ function makeBattle(char){
 
     if (g.boss) drawBoss(ctx, g.boss);
 
+    for (i=0; g.ghost && g.inT < .5 && i<g.ghost.length; i++){      /* 지난 단계에 남은 적 — 스르르 사라진다 */
+      ctx.save(); ctx.translate(g.ghost[i].x, GY); ctx.globalAlpha = 1 - smooth(g.inT/.5);
+      drawFoe(ctx, g.ghost[i]); ctx.restore();
+    }
     for (i=0;i<g.foes.length;i++){
       var f = g.foes[i];
       ctx.save(); ctx.translate(f.x, GY);
