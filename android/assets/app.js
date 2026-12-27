@@ -4,7 +4,7 @@
 (function(){
 "use strict";
 
-var LW = 480, LH = 840;
+var LW = 480, LH = 794;
 var FY = 104, FH = 680;   /* 세로로 긴 판 — games.js의 VH와 같게 */
 var OUT = "#4a3a2e";
 var U = Games.util;
@@ -1149,8 +1149,8 @@ function fitCanvas(){
     var aw = $("#app").clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - B;
     var ah = window.innerHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - bar.offsetHeight - 6 - B;
     if (aw > 40 && ah > 40){
-      LH = Math.max(840, Math.min(990, Math.floor(LW * ah / aw)));
-      FH = LH - 160; Games.setView(FH);
+      FH = Math.max(840, Math.min(990, Math.floor(LW * ah / aw))) - 160;
+      LH = FY + FH + 10;   /* 아래 안내 글을 뺀 만큼 판만 짧게 — 게임 화면 크기(난이도)는 그대로 */ Games.setView(FH);
       var k = Math.min(aw / LW, ah / LH);
       cab.style.width = Math.round(LW*k + B) + "px"; cab.style.height = Math.round(LH*k + B) + "px";
       bar.style.width = cab.style.width;
@@ -1565,9 +1565,6 @@ function drawHUD(){
   }
 
   ctx.fillStyle="#fff8ec"; ctx.fillRect(0,FY+FH,LW,LH-FY-FH);
-  ctx.font='600 13px "IBM Plex Sans KR", system-ui, sans-serif';
-  ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle="#8a7a6d";
-  ctx.fillText(G.stageTag, LW/2, FY+FH+28);
 }
 function ribbon(cx,cy,w,h,fill){
   U.rr(ctx,cx-w/2,cy-h/2,w,h,12); U.fs(ctx,fill,OUT,3.5);
