@@ -1054,6 +1054,7 @@ var EA = {
   desc:"좌우로 움직여 과일을 받고 폭탄은 피해요",
   hint:"터치하면 방향이 바뀌어요 · 폭탄 피하기",
   MY:396, PAD:34,
+  ITEM:38,          /* 떨어지는 과일·폭탄 그림 크기. 받는 판정(±28)은 그림 크기와 따로다 */
   GOOD:[ {k:"apple", c:"#FF5B5B", v:90,  n:"사과"}, {k:"orange",c:"#FF9F3C", v:100, n:"귤"},
          {k:"grape", c:"#A86BE0", v:120, n:"포도"}, {k:"cherry",c:"#E8445A", v:110, n:"체리"},
          {k:"banana",c:"#FFD945", v:130, n:"바나나"} ],
@@ -1082,9 +1083,10 @@ var EA = {
   ]
 };
 /* 과일과 폭탄 — 멀리서도 "먹을 것 / 터질 것"이 바로 구분되어야 한다 */
-function drawItem(ctx, def, t){
-  var k = def.k, fim = gimg("f_" + k);
-  if (fim){ dBox(ctx, fim, 0, 0, 30); return; }
+function drawItem(ctx, def, t, size){
+  var k = def.k, fim = gimg("f_" + k), sz = size || 30;
+  if (fim){ dBox(ctx, fim, 0, 0, sz); return; }
+  ctx.scale(sz/30, sz/30);
   ctx.lineWidth = 2.6; ctx.strokeStyle = OUT; ctx.lineJoin = "round";
   if (k === "apple"){
     circ(ctx,0,2,12); fs(ctx,def.c,OUT,2.8);
@@ -1339,7 +1341,7 @@ function makeEat(char){
     for (i=0;i<g.items.length;i++){
       var it = g.items[i];
       ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot*0.18);
-      drawItem(ctx, it.def, g.time);
+      drawItem(ctx, it.def, g.time, EA.ITEM);
       ctx.restore();
     }
 
