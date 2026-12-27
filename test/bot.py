@@ -207,7 +207,7 @@ function play(o){
     return r;
   } finally { performance.now=rp; window.requestAnimationFrame=ra; Math.random=rr; }
 }
-Object.keys(Snd).forEach(function(x){ if (typeof Snd[x]==="function") Snd[x]=function(){}; }); S.set.vib=false;
+Object.keys(Snd).forEach(function(x){ if (typeof Snd[x]==="function") Snd[x]=function(){}; });
 return {play:play, medal:MEDAL, state:function(){ return G?G.key+" "+(G.stageIdx+1)+"단계 하트"+G.hearts+" 점수"+Math.floor(G.score):"none"; }};
 })();
 """

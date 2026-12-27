@@ -53,7 +53,7 @@ var S = {
   best:{ dalyeo:0, neomeo:0, meogeo:0, mujjil:0 },
   missions:{ date:"", day:0, items:[] },
   stats:{ plays:0, bestCombo:0, coinsTotal:0, bestFloors:0 },
-  set:{ bgm:70, vib:true, mute:false },
+  set:{ bgm:70, mute:false },
   admin:{ on:false, stage:0, god:false }
 };
 /* 관리자 도구는 주소 뒤에 ?dev=1 이 있을 때만 보이고 켜진다 */
@@ -93,7 +93,7 @@ function sanitize(o){
     v:3, coins:900, gems:0, owned:{ dog:true }, active:"dog", cos:{}, bought:{}, lv:{}, ach:{},
     best:{}, missions:{ date:"", day:0, items:[] },
     stats:{ plays:0, bestCombo:0, coinsTotal:0, bestFloors:0 },
-    seen:{}, set:{ bgm:70, vib:true, mute:false }, admin:{ on:false, stage:0, god:false }
+    seen:{}, set:{ bgm:70, mute:false }, admin:{ on:false, stage:0, god:false }
   };
   if (!isObj(o)) o = {};
   if (own(o,"coins")) d.coins = num(o.coins, 0, MAXN, 900);
@@ -123,7 +123,6 @@ function sanitize(o){
   if (isObj(o.stats)) for (var k in d.stats) if (own(o.stats, k)) d.stats[k] = num(o.stats[k], 0, MAXN, 0);
   if (isObj(o.set)){
     if (own(o.set,"bgm")) d.set.bgm = num(o.set.bgm, 0, 100, 70);
-    if (own(o.set,"vib")) d.set.vib = o.set.vib !== false;
     if (own(o.set,"mute")) d.set.mute = o.set.mute === true;
   }
   if (DEV && isObj(o.admin)){
@@ -431,7 +430,6 @@ var Snd = (function(){
   };
 })();
 window.__SND = Snd;              /* QA 훅 */
-function buzz(ms){ if (S.set.vib && navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} } }
 
 /* 친구 랭킹·로그인은 쓰지 않아 걷어냈다(12/17 테스트). 기록은 이 기기에만 저장한다. */
 
@@ -1072,7 +1070,6 @@ function renderGuide(){
 /* ───────── 설정 ───────── */
 function renderSettings(){
   $("#setBgm").value = S.set.bgm;
-  $("#setVib").checked = !!S.set.vib;
   $("#setStore").textContent = "이 기기";
   $("#adminRow").hidden = !DEV;            /* 관리자 도구는 ?dev=1 일 때만 */
   $("#setAdmin").checked = !!S.admin.on;
@@ -1127,7 +1124,6 @@ function paintMute(){
 }
 $$(".sndBtn").forEach(function(b){ b.addEventListener("click", function(){ S.set.mute = !S.set.mute; Snd.refresh(); paintMute(); save(); }); });
 paintMute();
-$("#setVib").addEventListener("change", function(e){ S.set.vib = e.target.checked; save(); buzz(40); });
 $("#btnReset").addEventListener("click", function(){
   ask("정말 초기화할까요?", "캐릭터·코인·기록이 모두 사라져요.", "초기화", "취소").then(function(ok){
     if (!ok) return;
@@ -1289,7 +1285,7 @@ function frame(now){
 
   if (G.stars > prevStars){ Snd.get(); prevStars = G.stars; }
   if (G.hearts > prevHearts) prevHearts = G.hearts;
-  if (G.hearts < prevHearts){ Snd.hit(); buzz(70); prevHearts = G.hearts; }
+  if (G.hearts < prevHearts){ Snd.hit(); prevHearts = G.hearts; }
   if (G.combo > prevCombo) comboPop = COMBO_POP;
   if (G.combo >= 10 && Math.floor(G.combo/10) > Math.floor(prevCombo/10)) comboBonus();
   comboBig = Math.max(0, comboBig - dt); bonusT = Math.max(0, bonusT - dt);
@@ -1306,7 +1302,7 @@ function comboBonus(){
   var m = Math.floor(G.combo/10)*10, b = Math.min(m, 50) * 30;
   var before = G.score; G.addScore(b);
   bonusTxt = "보너스 +" + Math.round(G.score - before); bonusT = 1.4;
-  comboBig = 0.6; comboPop = 0.6; Snd.perfect(); buzz(30);
+  comboBig = 0.6; comboPop = 0.6; Snd.perfect();
 }
 
 /* 피버 타임 — 성공(콤보가 오를 때)마다 게이지가 차고, 가득 차면 몇 초 동안 점수 ×2 · 무적.
@@ -1333,7 +1329,6 @@ function feverTick(dt){
       g.feverMax = FEVER_T + (ab.fTime || 0); g.feverT = g.feverMax; g.fever = 1; g.feverN++;
       g.mult = g.baseMult * (ab.fMul || 2);
       g.feverIn = 1.2;
-      buzz(40);
     }
   }
 }
