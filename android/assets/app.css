@@ -1040,3 +1040,7 @@ body:not([data-screen="lobby"]) .pill.me{ display:none }
 .bakTxt{ margin:0 0 10px; font-size:14px; line-height:1.45; color:#5B6472; word-break:keep-all }
 /* 아이폰은 입력칸 글씨가 16px보다 작으면 화면을 확대해서 막는다 */
 @supports (-webkit-touch-callout:none){input,select,textarea{font-size:max(16px,1em)!important}}
+/* 도감: 등급 버튼 5개를 한 줄로, 뽑기 버튼은 다른 강조 버튼과 같은 노랑 */
+#dexTabs{flex-wrap:nowrap;gap:6px}
+#dexTabs button{padding:8px 0;flex:1 1 0;min-width:0;max-width:92px;white-space:nowrap}
+.pill.go{background:var(--sun);border:2.5px solid var(--outline);box-shadow:0 3px 0 var(--outline)}
