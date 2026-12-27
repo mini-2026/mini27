@@ -161,7 +161,7 @@ window.MiniSave = {
     try{ if (typeof text === "string" && text.length <= BAK_MAX) o = safeParse(text.replace(/^\uFEFF/, "")); }catch(e){}
     if (!isObj(o) || o.app !== "mini27" || !isObj(o.data) || !o.data.v){ toast("미니27 백업 파일이 아니에요", true); return; }
     var d = sanitize(o.data), n = Object.keys(d.owned).length;
-    ask("백업을 불러올까요?", "지금 기록이 백업한 기록으로 바뀌어요.\n백업: 친구 " + n + "명 · 코인 " + d.coins.toLocaleString() + " · 보석 " + d.gems.toLocaleString(), "불러오기", "취소").then(function(yes){
+    ask("백업을 불러올까요?", "지금 기록이 백업한 기록으로 바뀌어요.\n백업: 친구 " + n + "명 · 코인 " + d.coins.toLocaleString() + " · 보석 " + d.gems.toLocaleString(), "불러오기", "돌아가기", true).then(function(yes){
       if (!yes) return;
       S = d; ensureMissions(); save(); flush();
       Snd.refresh(); paintMute(); cur = ""; hist = []; go("lobby", false); refreshAll();
@@ -491,13 +491,16 @@ document.addEventListener("click", function(e){
 /* ───────── 확인 창 ─────────
    ask(제목, 내용, 확인 글씨, 취소 글씨) → Promise<boolean>. 취소 글씨가 없으면 버튼 하나(닫기)만. */
 var askDone = null;
-function ask(title, text, yes, no){
+function ask(title, text, yes, no, bad){
   if (askDone) askDone(false);
   $("#modalTitle").textContent = title;
   $("#modalText").textContent = text || "";
   $("#modalText").hidden = !text;
   $("#modalYes").textContent = yes || "확인";
   $("#modalNo").hidden = !no;
+  $(".modalBox").classList.toggle("bad", !!bad);
+  $("#modalYes").classList.toggle("primary", !bad);
+  $("#modalNo").classList.toggle("primary", !!bad);
   if (no) $("#modalNo").textContent = no;
   $("#modal").hidden = false;
   return new Promise(function(res){
@@ -513,7 +516,7 @@ function leaveGame(then){
   if (!G){ cur === "game" ? (stopGame(), then()) : then(); return; }
   if (G.over){ finish(); return; }
   setPause(true);
-  ask("그만할까요?", "이번 판 점수와 보상은 저장되지 않아요.", "그만하기", "계속하기").then(function(ok){
+  ask("그만할까요?", "이번 판 점수와 보상은 저장되지 않아요.", "그만하기", "계속하기", true).then(function(ok){
     if (ok && G && !G.over){ stopGame(); then(); }
     else if (ok && G && G.over) finish();
   });
@@ -1070,7 +1073,7 @@ function renderGuide(){
 /* ───────── 설정 ───────── */
 function renderSettings(){
   $("#setBgm").value = S.set.bgm;
-  $("#setStore").textContent = "이 기기";
+  $("#setStore").textContent = "이 폰";
   $("#adminRow").hidden = !DEV;            /* 관리자 도구는 ?dev=1 일 때만 */
   $("#setAdmin").checked = !!S.admin.on;
   $("#adminPanel").hidden = !(DEV && S.admin.on);
@@ -1104,13 +1107,13 @@ window.miniToast = toast; window.showDoc = showDoc;   /* 버전 정보 창(app-i
 function showDoc(which){
   if (which === "privacy"){
     ask("개인정보처리방침",
-      "회원가입 없이 쓸 수 있어요. 게임 기록과 설정은 이 기기에 저장돼요.\n" +
+      "회원가입 없이 쓸 수 있어요. 게임 기록과 설정은 이 폰에 저장돼요.\n" +
       "이메일·결제정보는 받지 않고, 광고와 추적 쿠키를 쓰지 않아요.\n" +
       "백업 파일은 직접 고른 곳에만 저장돼요. 인터넷은 새 버전을 확인할 때만 써요.", "닫기");
   } else {
     ask("이용약관",
       "무료 서비스예요. 코인·보석은 현금 가치가 없고 환불 대상이 아니에요.\n" +
-      "게임 데이터는 기기에 저장돼요. 백업해 두지 않고 지우면 복구할 수 없어요. 코드 변조·자동화로 기록을 조작하면 해당 기록이 삭제될 수 있어요.", "닫기");
+      "게임 데이터는 이 폰에 저장돼요. 백업해 두지 않고 지우면 복구할 수 없어요. 코드 변조·자동화로 기록을 조작하면 해당 기록이 지워질 수 있어요.", "닫기");
   }
 }
 $("#setBgm").addEventListener("input", function(e){ S.set.bgm = +e.target.value; Snd.refresh(); save(); });
@@ -1125,7 +1128,7 @@ function paintMute(){
 $$(".sndBtn").forEach(function(b){ b.addEventListener("click", function(){ S.set.mute = !S.set.mute; Snd.refresh(); paintMute(); save(); }); });
 paintMute();
 $("#btnReset").addEventListener("click", function(){
-  ask("정말 초기화할까요?", "캐릭터·코인·기록이 모두 사라져요.", "초기화", "취소").then(function(ok){
+  ask("정말 초기화할까요?", "캐릭터·코인·기록이 모두 사라져요.", "초기화", "돌아가기", true).then(function(ok){
     if (!ok) return;
     wiped = true;
     try{ localStorage.removeItem("mgh_save"); localStorage.removeItem("mgh_save_bak"); }catch(e){}
@@ -1187,7 +1190,7 @@ function startGame(key){
 var HOW = {
   dalyeo:["터치하면 방향이 바뀌어요", "벽 사이 구멍으로 지나가세요"],
   neomeo:["터치하면 점프해요", "친구를 밟으면 한 번 더 높이 뛰어요"],
-  meogeo:["터치하면 방향이 바뀌어요", "과일은 받고 폭탄은 피하세요"],
+  meogeo:["터치하면 방향이 바뀌어요", "과일은 받고 폭탄은 피해요"],
   mujjil:["터치하면 걷는 방향이 바뀌어요", "공격은 저절로 나가요"]
 };
 var HOW_T = 3, howT = 0;
@@ -1206,6 +1209,7 @@ function setPause(v){
   var pb = $("#btnPause"); pb.setAttribute("aria-label", v ? "계속하기" : "일시정지");
   var pi = pb.querySelector("img"); if (pi) pi.src = v ? "img/ui_play.png" : "img/ui_pause.png"; else pb.textContent = v ? "이어서 하기" : "일시정지";
   $("#pauseMenu").hidden = !v;
+  $("#howto").hidden = v || !(howT > 0);   /* 멈춘 동안 첫 판 안내가 버튼 뒤로 비치지 않게 */
   if (!v) last = 0;
 }
 /* 일시정지 창: 이어서 하기 · 다시 시작 · 그만하기 */
@@ -1213,7 +1217,7 @@ $("#pmResume").addEventListener("click", function(){ if (G && !G.over) setPause(
 $("#pmRestart").addEventListener("click", function(){
   if (!G) return;
   if (G.over){ finish(); return; }
-  ask("다시 시작할까요?", "이번 판 점수와 보상은 저장되지 않아요.", "다시 시작", "계속하기").then(function(ok){
+  ask("다시 시작할까요?", "이번 판 점수와 보상은 저장되지 않아요.", "다시 시작", "계속하기", true).then(function(ok){
     if (!ok || !G) return;
     if (G.over){ finish(); return; }
     var k = G.def.key; stopGame(); startGame(k);
@@ -1222,7 +1226,7 @@ $("#pmRestart").addEventListener("click", function(){
 $("#pmQuit").addEventListener("click", function(){
   if (!G) return;
   if (G.over){ finish(); return; }
-  ask("그만할까요?", "이번 판 점수와 보상은 저장되지 않아요.", "그만하기", "계속하기").then(function(ok){
+  ask("그만할까요?", "이번 판 점수와 보상은 저장되지 않아요.", "그만하기", "계속하기", true).then(function(ok){
     if (!ok || !G) return;
     if (G.over){ finish(); return; }
     stopGame(); go("pick", false);

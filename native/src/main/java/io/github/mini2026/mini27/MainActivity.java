@@ -10,6 +10,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -154,6 +155,9 @@ public class MainActivity extends Activity {
 
     /** 앱 안 파일만 보여 줘요. 다른 주소로 가는 링크는 브라우저로 열어요(https만). */
     class Client extends WebViewClient {
+        // 화면이 꺼진 사이 휴대폰이 게임 화면만 정리하면 앱이 꺼지지 않고 다시 띄워요
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
+
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
             if (!HOST.equals(u.getHost())) return null;

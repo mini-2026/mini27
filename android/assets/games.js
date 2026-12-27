@@ -2453,7 +2453,7 @@ function makeBattle(char){
     if (g.choosing){
       ctx.fillStyle="rgba(28,20,34,.86)"; ctx.fillRect(0,-EXT,FW,VH);
       ctext(ctx, "Lv." + g.lv + " 강화 선택", FW/2, 86-EXT/2, 28, "#FFD45E", OUT);
-      ctext(ctx, "원하는 카드를 터치하세요", FW/2, 118-EXT/2, 15, "#FFFFFF", null);
+      ctext(ctx, "원하는 카드를 터치해 주세요", FW/2, 118-EXT/2, 15, "#FFFFFF", null);
       for (i=0;i<g.cards.length;i++){
         var u = g.cards[i], cy = 150-EXT/2 + i*96, on = (i === g.cursor);
         ctx.save();
