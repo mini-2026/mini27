@@ -2000,10 +2000,6 @@ function makeBattle(char){
     paintShift(ctx, g, { y:GY, t:g.time, scroll:g.px*0.12 });
   }
 
-  function hitGlow(ctx, paint){
-    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6;
-    paint(); ctx.restore();
-  }
   /* 무한 모드처럼 체력이 많으면 칸 대신 막대 하나로 */
   function hpBar(ctx, f, y){
     ctx.fillStyle = "rgba(74,58,46,.55)"; ctx.fillRect(-18, y-1, 36, 7);
