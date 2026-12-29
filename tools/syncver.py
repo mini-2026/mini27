@@ -49,4 +49,18 @@ for f in sorted(files):
     if t != s:
         open(f, 'w', encoding='utf8').write(t)
         print(f'{f}: 화면 버전을 {VER}로 맞췄어요')
+
+# 오프라인용 그림 목록(sw.js의 IMGS)을 img 폴더와 맞춰요
+SW = 'android/assets/sw.js'
+s = open(SW, encoding='utf8').read()
+have = set(re.findall(r'"\./img/([^"]+)"', s))
+imgs = sorted(os.path.basename(f) for f in glob.glob('android/assets/img/*') if os.path.isfile(f))
+line = 'var IMGS = [' + ','.join(f'"{i}"' for i in imgs if i not in have) + '];'
+t = re.sub(r'var IMGS = \[.*?\];', lambda _: line, s, count=1)
+if t != s:
+    if CHECK:
+        print(f'{SW}: 오프라인 그림 목록이 img 폴더와 달라요 (python3 tools/syncver.py로 맞춰요)')
+    else:
+        open(SW, 'w', encoding='utf8').write(t)
+        print(f'{SW}: 오프라인 그림 목록을 맞췄어요')
 sys.exit(0)
