@@ -33,7 +33,7 @@
   <div class="topbar" id="topbar">
     <button class="pill back" id="btnBack" hidden aria-label="뒤로"><img src="img/ui_back.png" alt="" aria-hidden="true"></button>
     <div class="pill me"><canvas id="meAvatar" width="56" height="56"></canvas>
-      <span class="meTxt"><b id="meLv">Lv.1</b><i id="meName">게스트</i></span></div>
+      <span class="meTxt"><b id="meLv">Lv.1</b></span></div>
     <div class="grow"></div>
     <div class="pill cur"><i class="ic coin"></i><b id="coinN">0</b></div>
     <div class="pill cur"><i class="ic gem"></i><b id="gemN">0</b></div>
@@ -56,7 +56,7 @@
     <div class="menu">
       <button class="big primary lbPlay" data-go="pick"><img class="mni" src="img/ui_play.png" alt="" aria-hidden="true">게임 시작</button>
       <div class="lbQuick">
-        <button data-go="gacha"><img src="img/ui_gem.png" alt="" aria-hidden="true">뽑기</button>
+        <button data-go="gacha"><img src="img/gc_close.png" alt="" aria-hidden="true">뽑기</button>
         <button data-go="guide"><img src="img/ui_book.png" alt="" aria-hidden="true">가이드</button>
       </div>
     </div>
@@ -84,8 +84,8 @@
       <div class="pauseMenu" id="pauseMenu" hidden>
         <b>일시정지</b>
         <button class="big primary" id="pmResume">계속하기</button>
-        <button class="big" id="pmRestart">다시 시작</button>
-        <button class="big" id="pmQuit">게임 고르기</button>
+        <div class="pmRow"><button class="big" id="pmRestart">다시 시작</button>
+        <button class="big" id="pmQuit">게임 고르기</button></div>
       </div>
     </div>
   </section>
@@ -146,21 +146,22 @@
     <h2 class="title">캐릭터 뽑기</h2>
     <div class="gachaBox">
       <canvas class="gachaChar" id="gachaChar" width="280" height="280"></canvas>
-      <div class="gachaMsg" id="gachaMsg">코인 300으로 12간지 친구를 뽑아요</div>
+      <div class="gachaMsg" id="gachaMsg">코인 500으로 12간지 친구를 뽑아요</div>
       <div class="odds" id="odds"></div>
     </div>
     <div class="menuRow">
-      <button class="big primary" id="btnGacha">뽑기 (300)</button>
-      <button class="big" id="btnGacha10">10번 뽑기 (2,700)</button>
+      <button class="big primary" id="btnGacha">뽑기 <i class="ic coin"></i>500</button>
+      <button class="big" id="btnGacha10">10번 <i class="ic coin"></i>4,500</button>
     </div>
-    <button class="big pickBtn" id="btnPick"><img src="img/ui_gem.png" alt="" aria-hidden="true">골라서 데려오기 (보석 30)</button>
+    <button class="big pickBtn" id="btnPick"><img src="img/ui_gem.png" alt="" aria-hidden="true">골라서 데려오기</button>
     <div class="pickGrid" id="pickGrid" hidden></div>
   </section>
 
   <!-- ─── 치장 ───────────────────────────────────── -->
   <section class="screen" data-screen="costume" hidden>
     <h2 class="title">치장</h2>
-    <div class="costumeTop"><canvas id="costumeChar" width="280" height="280"></canvas></div>
+    <div class="costumeTop"><canvas id="costumeChar" width="280" height="280"></canvas>
+      <button class="big primary" id="btnTry" hidden></button></div>
     <div class="tabs" id="cosTabs"></div>
     <div class="cosGrid" id="cosGrid"></div>
     <div class="menuRow"><button class="big" id="btnCosReset">기본 외형으로 초기화</button></div>
@@ -170,6 +171,8 @@
   <section class="screen" data-screen="shop" hidden>
     <h2 class="title">상점</h2>
     <div class="shopGrid" id="shopGrid"></div>
+    <div class="tabs" id="shopTabs"></div>
+    <div class="cosGrid" id="shopItems"></div>
   </section>
 
   <!-- ─── 미션 / 업적 ───────────────────────────────── -->
