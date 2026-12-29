@@ -2330,7 +2330,7 @@ function makeBattle(char){
        아래 한 줄을 통째로 셋으로 나눠 쓴다 (전엔 설명 글과 겹쳐 뭉개졌다). */
     var stats = [
       { n:"공격력", v:dmgNow()/8,                  tx:String(dmgNow()) },
-      { n:"공격 속도", v:clamp((0.9-cdNow())/0.85,0,1), tx:cdNow().toFixed(2)+"s" },
+      { n:"공격 속도", v:clamp((0.9-cdNow())/0.85,0,1), tx:"1초 "+(1/cdNow()).toFixed(1)+"번" },
       { n:"공격 범위", v:g.wp.type==="shot" ? 1 : clamp(rangeNow()/170,0,1),
         tx:g.wp.type==="shot" ? "화면 끝" : String(Math.round(rangeNow())) }
     ];
@@ -2482,7 +2482,7 @@ global.Games = {
       guide:{ click:"터치하면 방향이 바뀌어요", goal:"바구니를 좌우로 움직여 과일을 받아요. 폭탄은 받으면 안 돼요.",
         steps:stNames(EA.stages), tip:"폭탄은 검은 공에 심지가 달려 있어요. 색이 아니라 모양으로 구분해요." } },
     { key:NN.key, name:NN.name, color:NN.color, desc:NN.desc, hint:NN.hint, make:makeNeomeo,  diff:2, reward:"+350",
-      guide:{ click:"터치 = 점프", goal:"달려오는 친구를 뛰어넘어요. 친구를 밟으면 한 번 더 높이 뛰어요.",
+      guide:{ click:"터치 = 점프", goal:"달려오는 친구를 뛰어넘어요. 위에서 밟으면 한 번 더 높이 뛰고, 부딪히면 하트가 줄어요.",
         steps:stNames(NN.stages), tip:"높은 울타리는 그냥 점프로는 못 넘어요. 앞의 초록 발판을 먼저 밟으세요." } },
     { key:DD.key, name:DD.name, color:DD.color, desc:DD.desc, hint:DD.hint, make:makeDalyeo,  diff:3, reward:"+300",
       guide:{ click:"터치하면 방향이 바뀌어요", goal:"자동으로 달리는 동안 벽의 구멍으로 빠져나가며 별을 모아요. 별은 점수가 돼요. 단계가 오르면 화면이 통째로 90도씩 돌아가서, 같은 터치가 다른 방향이 돼요.",
