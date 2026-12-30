@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -38,8 +39,9 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net";
     static final String REPO = "mini-2026/mini27";
-    static final int REQ_SAVE = 11, REQ_OPEN = 12, BAK_MAX = 900000;
+    static final int REQ_SAVE = 11, REQ_OPEN = 12, REQ_IMG = 13, BAK_MAX = 900000, IMG_MAX = 8000000;
     WebView web;
+    byte[] img;   // 기록 카드 이미지 (자리를 고를 때까지)
     String bak;   // '파일 저장' 창에서 자리를 고를 때까지 들고 있는 백업 내용
 
     @Override protected void onCreate(Bundle b) {
@@ -95,6 +97,17 @@ public class MainActivity extends Activity {
         try { startActivityForResult(i, REQ_SAVE); } catch (Exception e) { bak = null; js("window.onBackupSaved&&window.onBackupSaved(false)"); }
     }
 
+    /** 기록 카드도 사용자가 고른 자리에만 저장해요. PNG가 아니면 저장하지 않아요. */
+    void saveImage(String b64) {
+        byte[] d = null;
+        try { if (b64 != null && b64.length() <= IMG_MAX) d = Base64.decode(b64, Base64.DEFAULT); } catch (Exception ignored) { }
+        if (d == null || d.length < 8 || (d[0] & 0xFF) != 0x89 || d[1] != 'P' || d[2] != 'N' || d[3] != 'G') { js("window.onImageSaved&&window.onImageSaved(false)"); return; }
+        img = d;
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/png");
+        i.putExtra(Intent.EXTRA_TITLE, "mini27-" + new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date()) + ".png");
+        try { startActivityForResult(i, REQ_IMG); } catch (Exception e) { img = null; js("window.onImageSaved&&window.onImageSaved(false)"); }
+    }
+
     void pickBackup() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
         try { startActivityForResult(i, REQ_OPEN); } catch (Exception e) { js("window.onBackupText&&window.onBackupText('')"); }
@@ -112,6 +125,15 @@ public class MainActivity extends Activity {
                 if (o != null) { o.write(t.getBytes(StandardCharsets.UTF_8)); ok = true; }
             } catch (Exception ignored) { }
             js("window.onBackupSaved&&window.onBackupSaved(" + ok + ")");
+        } else if (req == REQ_IMG) {
+            byte[] d = img;
+            img = null;
+            if (u == null || d == null) return;
+            boolean ok = false;
+            try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
+                if (o != null) { o.write(d); ok = true; }
+            } catch (Exception ignored) { }
+            js("window.onImageSaved&&window.onImageSaved(" + ok + ")");
         } else if (req == REQ_OPEN && u != null) {
             String t = "";
             try (InputStream in = getContentResolver().openInputStream(u)) {
@@ -188,6 +210,7 @@ public class MainActivity extends Activity {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
         }
         @JavascriptInterface public void saveBackup(String text) { runOnUiThread(() -> MainActivity.this.saveBackup(text)); }
+        @JavascriptInterface public void saveImage(String b64) { runOnUiThread(() -> MainActivity.this.saveImage(b64)); }
         @JavascriptInterface public void pickBackup() { runOnUiThread(() -> MainActivity.this.pickBackup()); }
         @JavascriptInterface public void openUrl(String url) { runOnUiThread(() -> openExternal(url)); }
         @JavascriptInterface public void updateInBrowser() { runOnUiThread(() -> openExternal("https://github.com/" + REPO + "/releases/latest/download/mini27.apk")); }

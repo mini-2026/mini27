@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="1.0.23">
+<meta name="app-version" content="1.0.24">
 <title>미니27</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
@@ -25,7 +25,7 @@
 </style>
 </head>
 <body><meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="app.css?v=1.0.23">
+<link rel="stylesheet" href="app.css?v=1.0.24">
 
 <div id="app">
 
@@ -65,7 +65,10 @@
   <!-- ─── 게임 선택 ─────────────────────────────────── -->
   <section class="screen" data-screen="pick" hidden>
     <h2 class="title">미니게임 선택</h2>
+    <div class="modeRow" id="modeRow"></div>
     <div class="gameList" id="gameList"></div>
+    <button class="big pracBtn" id="btnPrac" aria-expanded="false">단계 연습</button>
+    <div class="pracBox" id="pracBox" hidden></div>
     <p class="note">하트 3개를 다 쓰면 끝나요. 단계가 올라갈수록 빨라져요. 5단계를 넘으면 기록에 도전하는 무한 모드예요.</p>
   </section>
 
@@ -107,7 +110,7 @@
     <div class="resGot" id="resGot" hidden></div>
     <div class="menuRow">
       <button class="big" id="btnShare">기록 문구 복사</button>
-      <button class="big" data-go="rank">내 기록 보기</button>
+      <button class="big" id="btnCard">기록 카드</button>
     </div>
   </section>
 
@@ -133,6 +136,7 @@
     <div class="detCard">
       <div class="expWrap full"><div class="expBar"><i id="detExp"></i></div><span id="detExpTxt">0 / 100</span></div>
       <div class="abil" id="detAbil"></div>
+      <div class="gifts" id="detGift"></div>
       <div class="stats" id="detStats"></div>
     </div>
     <div class="menuRow">
@@ -198,7 +202,10 @@
     <p class="note">모든 게임은 <b>터치 하나</b>로만 해요. 게임마다 터치의 뜻이 달라요.</p>
     <div class="guideTip"><b>콤보</b><span>연달아 성공하면 점수가 커지고, 10콤보마다 보너스를 받아요.</span>
       <b>피버</b><span>성공할 때마다 점수 아래 노란 줄이 차요. 가득 차면 몇 초 동안 점수가 2배가 되고 다치지 않아요.</span>
-      <b>무한 모드</b><span>5단계를 넘으면 시작돼요. 기록용이라 코인은 5단계까지만 받아요.</span></div>
+      <b>무한 모드</b><span>5단계를 넘으면 시작돼요. 기록용이라 코인은 5단계까지만 받아요.</span>
+      <b>오늘의 도전</b><span>하루에 한 판, 게임·친구·규칙이 날마다 바뀌어요. 같은 날에는 누구나 같은 조건이에요.</span>
+      <b>이어달리기</b><span>4게임을 35초씩 번갈아 해요. 하트 3개를 끝까지 함께 써요.</span>
+      <b>단계 연습</b><span>가 본 단계부터 연습해요. 보상과 기록은 없어요.</span></div>
     <div class="guideList" id="guideList"></div>
   </section>
 
@@ -256,6 +263,7 @@
     <div class="modalBox" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <p class="modalTitle" id="modalTitle"></p>
       <p class="modalText" id="modalText"></p>
+      <div class="modalPic" id="modalPic" hidden></div>
       <div class="menuRow">
         <button class="big" id="modalNo">취소</button>
         <button class="big primary" id="modalYes">확인</button>
@@ -264,11 +272,11 @@
   </div>
 </div>
 
-<script src="chars.js?v=1.0.23"></script>
-<script src="games.js?v=1.0.23"></script>
-<script src="app.js?v=1.0.23"></script>
-<script src="config.js?v=1.0.23"></script>
-<script src="app-info.js?v=1.0.23"></script>
+<script src="chars.js?v=1.0.24"></script>
+<script src="games.js?v=1.0.24"></script>
+<script src="app.js?v=1.0.24"></script>
+<script src="config.js?v=1.0.24"></script>
+<script src="app-info.js?v=1.0.24"></script>
 
 
 

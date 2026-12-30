@@ -51,6 +51,7 @@ var S = {
      랭킹 합계에 영원히 0이 끼어들고, 다시 만들 생각이 있는 것처럼 보인다. */
   /* 기록은 지금 있는 4게임만 둔다 */
   best:{ dalyeo:0, neomeo:0, meogeo:0, mujjil:0 },
+  day:{ d:0, sc:0 }, relay:0, top:{}, week:{ w:0, items:[] },   /* 오늘의 도전 · 이어달리기 최고 · 가 본 단계 · 주간 미션 */
   mv:3, m0:{}, fm:{}, g0:false,   /* fm: 친구별 메달판 { 친구: { 게임: 1~3 } } · 메달 기준 버전 · 달려달려 옛 기준(120,000점) 금메달 */
   missions:{ date:"", day:0, items:[] },
   stats:{ plays:0, bestCombo:0, coinsTotal:0, bestFloors:0 },
@@ -94,7 +95,7 @@ var MEDAL_V1 = { mujjil:[30000,200000,500000], meogeo:[8000,20000,40000] };   /*
 function sanitize(o){
   var d = {
     v:3, coins:1500, gems:0, owned:{ dog:true }, active:"dog", cos:{}, bought:{}, lv:{}, ach:{},
-    best:{}, mv:3, m0:{}, fm:{}, g0:false, missions:{ date:"", day:0, items:[] },
+    best:{}, day:{ d:0, sc:0 }, relay:0, top:{}, week:{ w:0, items:[] }, mv:3, m0:{}, fm:{}, g0:false, missions:{ date:"", day:0, items:[] },
     stats:{ plays:0, bestCombo:0, coinsTotal:0, bestFloors:0 },
     seen:{}, set:{ bgm:70, mute:false }, admin:{ on:false, stage:0, god:false }
   };
@@ -130,6 +131,17 @@ function sanitize(o){
     var n = (o.mv === 2 || o.mv === 3) ? (isObj(o.m0) && own(o.m0, mk) ? Math.floor(num(o.m0[mk], 0, 3, 0)) : 0) : got(MEDAL_V1);
     d.m0[mk] = o.mv === 3 ? n : Math.max(n, got(MEDAL_V2));
   });
+  if (isObj(o.day)) d.day = { d:Math.floor(num(o.day.d, 0, 99991231, 0)), sc:Math.floor(num(o.day.sc, 0, MAXN, 0)) };
+  if (own(o,"relay")) d.relay = Math.floor(num(o.relay, 0, MAXN, 0));
+  if (isObj(o.top)) Games.list.forEach(function(g){ if (own(o.top, g.key)) d.top[g.key] = Math.floor(num(o.top[g.key], 0, 5, 0)); });
+  if (isObj(o.week) && Array.isArray(o.week.items)){
+    d.week.w = Math.floor(num(o.week.w, 0, 99991231, 0));
+    o.week.items.slice(0, 3).forEach(function(m){
+      var p = isObj(m) && typeof m.id === "string" && weekDef(m.id);
+      if (p && !d.week.items.some(function(x){ return x.id === p.id; })) d.week.items.push({ id:p.id, prog:num(m.prog, 0, p.target, 0), done:m.done === true });
+    });
+    if (d.week.items.length !== 3) d.week.items = [];
+  }
   if (isObj(o.fm)) Chars.CHARS.forEach(function(c){
     var f = own(o.fm, c.id) && o.fm[c.id]; if (!isObj(f) || !d.owned[c.id]) return;
     Games.list.forEach(function(g){ var n = own(f, g.key) ? Math.floor(num(f[g.key], 0, 3, 0)) : 0; if (n) (d.fm[c.id] = d.fm[c.id] || {})[g.key] = n; });
@@ -506,7 +518,7 @@ function ask(title, text, yes, no, bad){
   if (askDone) askDone(false);
   $("#modalTitle").textContent = title;
   $("#modalText").textContent = text || "";
-  $("#modalText").hidden = !text;
+  $("#modalText").hidden = !text; $("#modalPic").hidden = true; $("#modalPic").replaceChildren();
   $("#modalYes").textContent = yes || "확인";
   $("#modalNo").hidden = !no;
   $(".modalBox").classList.toggle("bad", !!bad);
@@ -526,11 +538,7 @@ $("#modal").addEventListener("click", function(e){ if (e.target.id === "modal" &
 function leaveGame(then){
   if (!G){ cur === "game" ? (stopGame(), then()) : then(); return; }
   if (G.over){ finish(); return; }
-  setPause(true);
-  ask("그만할까요?", "이번 판 점수와 보상은 저장되지 않아요.", "그만하기", "계속하기", true).then(function(ok){
-    if (ok && G && !G.over){ stopGame(); then(); }
-    else if (ok && G && G.over) finish();
-  });
+  setPause(true); askQuit(then);
 }
 /* 브라우저는 첫 손가락이 닿기 전엔 소리를 안 내 준다. 그 순간에 로비 곡을 건다. */
 document.addEventListener("pointerdown", function(){ Snd.wake(); }, { passive:true });
@@ -578,7 +586,7 @@ function rarInk(k){ return k === "E" ? "#fff" : "#2f231b"; }
 /* ───────── 로비 ───────── */
 function renderLobby(){
   var c = activeChar(), L = lvOf(c.id);
-  $("#heroCharName").textContent = c.n;
+  $("#heroCharName").textContent = titled(c); $(".lbInfo").dataset.frame = frameOf(c.id);
   var r = $("#heroCharRar"); r.textContent = c.rar.name; r.style.background = c.rar.color; r.style.color = rarInk(c.r);
   setHTML($("#heroStars"), starsHTML(STAR_BY_R[c.r]));
   $("#heroExp").style.width = expPct(L) + "%";
@@ -601,6 +609,7 @@ function stageTick(){
 
 /* ───────── 게임 선택 ───────── */
 function renderPick(){
+  renderModes();
   var host = $("#gameList"); setHTML(host, "");
   Games.list.forEach(function(gm, i){
     var b = document.createElement("button");
@@ -619,6 +628,164 @@ function renderPick(){
     host.appendChild(b);
   });
 }
+
+
+/* ───────── 오늘의 도전 · 이어달리기 · 단계 연습 ─────────
+   G.mode: "" 보통 / "daily" / "relay" / "practice". 보통 판만 게임별 최고 기록·메달에 들어간다 */
+var DAY_RULE = [
+  { id:"one",    t:"하트 1개 · 점수 2배",       f:function(g){ g.hearts = 1; g.mult = g.baseMult = g.baseMult*2; } },
+  { id:"fever",  t:"피버가 2배 빨리 와요",       f:function(g){ g.ab.fRate = (g.ab.fRate || 1)*2; } },
+  { id:"stage3", t:"3단계부터 시작",             f:function(g){ g._enter(2); } },
+  { id:"shield", t:"보호막 2개로 시작",          f:function(g){ g.shield += 2; } }
+];
+/* 날짜(20261230)만으로 정해서 같은 날에는 누구나 같은 도전을 한다 */
+function rngOf(seed){ return function(){ seed = (seed + 0x6D2B79F5) | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function pickOf(r, list){ return list[Math.floor(r()*list.length)]; }
+function dayPlan(n){ var r = rngOf(n); r(); return { game:pickOf(r, Games.list), char:pickOf(r, Chars.CHARS), rule:pickOf(r, DAY_RULE), r:r }; }
+function ymd(d){ return d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate(); }
+/* 저장된 날이 오늘이거나 내일이면(기기 날짜를 하루 되돌린 경우) 이미 한 것으로 본다 */
+function dayDone(){ var t = new Date(); t.setDate(t.getDate()+1); return S.day.d >= todayN() && S.day.d <= ymd(t); }
+function dayText(){ var p = dayPlan(todayN()); return p.game.name + " · " + p.char.n + "\n" + p.rule.t; }
+function openDaily(){
+  if (dayDone()){ toast("오늘의 도전은 끝났어요. 내일 새로 열려요"); return; }
+  ask("오늘의 도전", dayText() + "\n하루에 한 판만 할 수 있어요.", "시작", "취소").then(function(ok){
+    if (!ok || dayDone()) return;
+    var p = dayPlan(todayN());
+    S.day = { d:todayN(), sc:0 }; save(); flush();
+    startGame(p.game.key, { mode:"daily", char:p.char.id, rule:p.rule, r:p.r });
+  });
+}
+var UIMG = {};                   /* 캔버스에 그리는 게임 아이콘·메달. 미리 불러 둔다 */
+["g_mujjil","g_meogeo","g_neomeo","g_dalyeo","md_1","md_2","md_3"].forEach(function(k){ var i = new Image(); i.src = "img/" + k + ".png"; UIMG[k] = i; });
+function uimg(k){ var i = UIMG[k]; return i && i.complete && i.naturalWidth ? i : null; }
+/* 이어달리기 — 게임마다 점수 크기가 달라서 코인 기준으로 맞춘 점수를 쓴다 */
+var LEG = 35, RL = null, RL_DIV = 45;
+function openRelay(){
+  var L = Games.list.map(function(g){ return g.key; });
+  for (var i=L.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)), t = L[i]; L[i] = L[j]; L[j] = t; }
+  startGame(L[0], { mode:"relay", order:L });
+}
+function relayAdd(){ RL.score += (G.score - RL.last) * RL_DIV / coinDiv(G.key); RL.last = G.score; }
+function relayTick(dt){
+  relayAdd(); RL.t += dt;
+  if (RL.t < LEG || G.over || G.choosing || G.banner > 0) return;
+  var o = G; RL.n++; RL.t = 0; RL.last = 0; RL.wait = 1.2;
+  if (RL.n === 20) RL.cap = Math.floor(RL.score);   /* 다섯 바퀴부터는 기록용 — 무한 모드처럼 코인은 여기까지 */
+  var key = RL.order[RL.n % RL.order.length], def = Games.list.filter(function(g){ return g.key === key; })[0], g = def.make(o.char);
+  ["mult","baseMult","ab","shield","revive","fever","feverT","feverMax","feverN","cos","mode","opt","combo","bestCombo","stars"].forEach(function(k){ g[k] = o[k]; });
+  g.def = def;
+  var lap = Math.floor(RL.n / RL.order.length); if (lap > 0) g._enter(Math.min(lap, 4));
+  g.hearts = o.hearts; g.time = o.time;
+  if (RL.healed) g.ab = Object.assign({}, g.ab, { heal:null });
+  G = g; prevHearts = G.hearts; prevStars = G.stars; prevCombo = G.combo; comboPop = comboBig = bonusT = 0;
+  Snd.musicFor(key); showHow(key);
+}
+function drawRelay(){            /* 다음 게임으로 넘어가는 1.2초 */
+  ctx.fillStyle = "rgba(255,248,236,.8)"; ctx.fillRect(0,FY,LW,FH);
+  var im = uimg("g_" + G.key), y = FY + FH/2;
+  if (im) U.dBox(ctx, im, LW/2, y-50, 110);
+  U.ctext(ctx, G.def.name, LW/2, y+44, 34, G.def.color, OUT);
+}
+function modeName(m){ return m === "daily" ? "오늘의 도전" : m === "relay" ? "이어달리기" : m === "practice" ? "단계 연습" : ""; }
+function topStage(k){ return Math.max(1, Math.min(5, S.top[k] || 0), Math.min(5, medalOf(k) + 1)); }
+var pracOpen = false;
+function renderModes(){
+  var dn = dayDone(), p = dayPlan(todayN());
+  setHTML($("#modeRow"), '<button class="modeCard" id="mdDay"><b>오늘의 도전</b><span></span><i></i></button><button class="modeCard" id="mdRelay"><b>이어달리기</b><span>' + LEG + '초씩 4게임</span><i></i></button>');
+  $("#mdDay").classList.toggle("done", dn);
+  $("#mdDay span").textContent = p.game.name + " · " + p.char.n;
+  $("#mdDay i").textContent = dn ? S.day.sc.toLocaleString() + "점" : p.rule.t;
+  $("#mdRelay i").textContent = "최고 " + S.relay.toLocaleString();
+  $("#mdDay").addEventListener("click", openDaily); $("#mdRelay").addEventListener("click", openRelay);
+  var bx = $("#pracBox"); bx.hidden = !pracOpen; $("#btnPrac").setAttribute("aria-expanded", pracOpen ? "true" : "false");
+  setHTML(bx, "");
+  Games.list.forEach(function(g){
+    var el = document.createElement("div"); el.className = "pracRow";
+    setHTML(el, '<b></b>' + [1,2,3,4,5].map(function(n){ return '<button data-n="' + n + '" aria-label="' + g.name + ' ' + n + '단계 연습"' + (n > topStage(g.key) ? " disabled" : "") + '>' + n + '</button>'; }).join(""));
+    el.querySelector("b").textContent = g.name;
+    el.querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ startGame(g.key, { mode:"practice", stage:+b.dataset.n - 1 }); }); });
+    bx.appendChild(el);
+  });
+}
+$("#btnPrac").addEventListener("click", function(){ pracOpen = !pracOpen; renderModes(); if (pracOpen) $("#pracBox").scrollIntoView({ block:"center" }); });
+
+/* ───────── 친구 레벨 선물 ───────── Lv.10 칭호 · Lv.20 은 테두리 · Lv.30 금 테두리와 새 칭호 */
+var TITLE = { rat:["재빠른","번개"], ox:["든든한","천하장사"], tiger:["용감한","숲의 왕"], rabbit:["깡총깡총","달나라"], dragon:["신비한","하늘의 왕"], snake:["슬기로운","지혜로운"],
+  horse:["씩씩한","바람 같은"], sheep:["포근한","구름 같은"], monkey:["장난꾸러기","재주꾼"], chicken:["부지런한","새벽의"], dog:["다정한","최고의 단짝"], pig:["느긋한","행운의"] };
+function giftText(c, lv){ return lv === 10 ? "칭호 ‘" + TITLE[c.id][0] + "’" : lv === 20 ? "은 테두리" : "금 테두리 · 칭호 ‘" + TITLE[c.id][1] + "’"; }
+function titled(c){ var lv = lvOf(c.id).lv; return (lv >= 30 ? TITLE[c.id][1] + " " : lv >= 10 ? TITLE[c.id][0] + " " : "") + c.n; }
+function frameOf(id){ var lv = lvOf(id).lv; return lv >= 30 ? "gold" : lv >= 20 ? "silver" : ""; }
+
+/* ───────── 주간 미션 ───────── 월요일마다 3개. 보상은 보석 */
+var WEEK_POOL = [
+  { id:"w_plays",  t:"미니게임 25번 하기",     target:25,    gem:15, kind:"plays" },
+  { id:"w_coins",  t:"코인 20,000 모으기",     target:20000, gem:15, kind:"coins" },
+  { id:"w_combo",  t:"40콤보 달성하기",        target:40,    gem:15, kind:"combo" },
+  { id:"w_fever",  t:"피버 30번 켜기",         target:30,    gem:15, kind:"fever" },
+  { id:"w_daily",  t:"오늘의 도전 4번 하기",   target:4,     gem:20, kind:"daily" },
+  { id:"w_relay",  t:"이어달리기 5번 하기",    target:5,     gem:20, kind:"relay" },
+  { id:"w_end",    t:"무한 모드 5번 가기",     target:5,     gem:20, kind:"endless" },
+  { id:"w_all",    t:"오늘의 미션 10개 끝내기", target:10,   gem:20, kind:"mission" }
+];
+function weekN(add){ var d = new Date(); d.setDate(d.getDate() - (d.getDay()+6)%7 + (add || 0)); return ymd(d); }
+function ensureWeek(){
+  var w = weekN(); if (S.week.items.length && S.week.w >= w && S.week.w <= weekN(7)) return;
+  var r = rngOf(w), pool = WEEK_POOL.slice(), it = [];
+  while (it.length < 3) it.push({ id:pool.splice(Math.floor(r()*pool.length), 1)[0].id, prog:0, done:false });
+  S.week = { w:w, items:it }; save();
+}
+function weekDef(id){ return WEEK_POOL.filter(function(x){ return x.id === id; })[0]; }
+
+/* ───────── 기록 카드 이미지 ───────── */
+var lastCard = null;
+function drawCard(cb){
+  var c = document.createElement("canvas"), W = 1080, H = 1350, o = lastCard; c.width = W; c.height = H;
+  var x = c.getContext("2d"), bg = new Image();
+  bg.onload = function(){ paint(true); }; bg.onerror = function(){ paint(false); };
+  bg.src = "img/bg_meadow.webp";
+  function t(s, y, size, fill, line){
+    x.font = "bold " + size + 'px "Jua", system-ui, sans-serif'; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round";
+    while (x.measureText(s).width > W-150 && size > 24){ size -= 4; x.font = "bold " + size + 'px "Jua", system-ui, sans-serif'; }
+    if (line){ x.lineWidth = line; x.strokeStyle = OUT; x.strokeText(s, W/2, y); }
+    x.fillStyle = fill; x.fillText(s, W/2, y);
+  }
+  function paint(ok){
+    x.fillStyle = "#fff8ec"; x.fillRect(0,0,W,H);
+    x.save(); U.rr(x, 40, 40, W-80, 800, 56); x.clip(); x.fillStyle = "#bfe6f2"; x.fillRect(40,40,W-80,800);
+    if (ok){ var k = Math.max((W-80)/bg.naturalWidth, 800/bg.naturalHeight), w = bg.naturalWidth*k, h = bg.naturalHeight*k; x.drawImage(bg, W/2-w/2, 440-h/2, w, h); }
+    x.restore();
+    x.lineWidth = o.frame ? 18 : 10; x.strokeStyle = o.frame === "gold" ? "#E8A200" : o.frame === "silver" ? "#9FB0C2" : OUT; U.rr(x, 40, 40, W-80, 800, 56); x.stroke();
+    t("미니27", 130, 84, "#fff", 18); t(o.title, 225, 52, "#ffd45e", 13);
+    var p = document.createElement("canvas"); p.width = p.height = 540;
+    Chars.paint(p, o.c, o.cos, { scale:1.45 }); x.drawImage(p, W/2-270, 262, 540, 540);
+    t(o.name, 905, 50, OUT); t(o.score.toLocaleString() + "점", 1020, 124, "#ffd45e", 20);
+    t(o.line, 1140, 42, "#6b5c50"); t(o.date + " · mini-2026.github.io/mini27", 1255, 32, "#6b5c50");
+    var m = o.medal && uimg("md_" + (4-o.medal)); if (m) U.dBox(x, m, W-160, 170, 170);
+    cb(c);
+  }
+}
+function b64(blob, cb){ var r = new FileReader(); r.onload = function(){ cb(String(r.result).split(",")[1] || ""); }; r.readAsDataURL(blob); }
+$("#btnCard").addEventListener("click", function(){
+  var bt = this; if (!lastCard || bt.disabled) return;
+  bt.disabled = true; bt.textContent = "만드는 중";
+  drawCard(function(c){ c.toBlob(function(blob){
+    bt.disabled = false; bt.textContent = "기록 카드";
+    if (cur !== "result") return;
+    if (!blob){ toast("이미지를 만들지 못했어요"); return; }
+    var name = "mini27-" + todayN() + ".png", app = window.Bridge && Bridge.saveImage, file = null;
+    try{ file = new File([blob], name, { type:"image/png" }); }catch(e){}
+    var share = !app && file && navigator.canShare && navigator.canShare({ files:[file] });
+    ask("기록 카드", "", share ? "공유" : "저장", "닫기").then(function(ok){
+      if (!ok) return;
+      if (app){ b64(blob, function(s){ Bridge.saveImage(s); }); return; }
+      if (share){ navigator.share({ files:[file] }).catch(function(){}); return; }
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 10000);
+    });
+    c.className = "cardPrev"; $("#modalPic").replaceChildren(c); $("#modalPic").hidden = false;
+  }, "image/png"); });
+});
+window.onImageSaved = function(ok){ toast(ok ? "기록 카드를 저장했어요" : "이미지를 저장하지 못했어요", !ok); };
 
 /* ───────── 도감 ───────── */
 var dexFilter = "all", dexQuery = "";
@@ -649,6 +816,7 @@ function renderDex(){
       '<div class="dexStars">'+(have ? starsHTML(STAR_BY_R[c.r]) : '')+'</div>' +
       '<div class="dexRar"></div>');
     cell.querySelector(".dexName").textContent = have ? c.n : "???";
+    if (have) cell.dataset.frame = frameOf(c.id);
     cell.querySelector(".dexRar").textContent = c.rar.name;
     Chars.paintStage(cell.querySelector("canvas"), c, have && S.cos[c.id] ? S.cos[c.id] : freshCos(),
       { scale:1.18, mini:true, silhouette:!have, sparkle:false, float:false });
@@ -668,7 +836,10 @@ var detailId = "dog";
 function renderDetail(){
   var c = Chars.byId(detailId), L = lvOf(c.id);
   S.cos[c.id] = fixCos(S.cos[c.id]);
-  $("#detName").textContent = c.n;
+  $("#detName").textContent = titled(c);
+  $("#detStage").dataset.frame = frameOf(c.id);
+  setHTML($("#detGift"), [10,20,30].map(function(n){ return '<div class="gift' + (L.lv >= n ? " on" : "") + '"><b>Lv.' + n + '</b><span></span></div>'; }).join(""));
+  $$("#detGift span").forEach(function(e, i){ e.textContent = giftText(c, (i+1)*10); });
   $("#detStage").className = "detStage r-" + c.r;
   $("#detRar").textContent = c.rar.name;
   $("#detLvTxt").textContent = "Lv." + L.lv;
@@ -681,7 +852,7 @@ function renderDetail(){
   var rows = [
     ["점수 배율", "×" + m.toFixed(2),       (m-0.95)/0.7],
     ["이동 속도", "×" + c.ctl.toFixed(2),   (c.ctl-0.9)/0.3],
-    ["레벨",      "Lv." + L.lv,             L.lv/20],
+    ["레벨",      "Lv." + L.lv,             L.lv/30],
     ["등급",      c.rar.name,               {N:.25,R:.5,E:.75,L:1}[c.r]]
   ];
   setHTML($("#detStats"), rows.map(function(x){
@@ -975,17 +1146,24 @@ function ensureMissions(){
 }
 function missionProgress(kind, value, absolute){
   ensureMissions();
-  var changed = false;
+  var changed = false, fin = 0;
   S.missions.items.forEach(function(m){
     if (m.kind !== kind || m.done) return;
     m.prog = absolute ? Math.max(m.prog, value) : m.prog + value;
     if (m.prog >= m.target){
-      m.prog = m.target; m.done = true;
+      m.prog = m.target; m.done = true; fin++;
       S.coins += m.reward; S.stats.coinsTotal += m.reward; changed = true;
       toast("미션 완료! 코인 +" + m.reward);
     }
   });
+  ensureWeek();
+  S.week.items.forEach(function(m){
+    var p = weekDef(m.id); if (p.kind !== kind || m.done) return;
+    m.prog = Math.min(p.target, absolute ? Math.max(m.prog, value) : m.prog + value);
+    if (m.prog >= p.target){ m.done = true; S.gems += p.gem; changed = true; toast("주간 미션 완료! 보석 +" + p.gem); }
+  });
   if (changed){ Snd.coin(); refreshAll(); }
+  if (fin) missionProgress("mission", fin);
   save();
 }
 function boardCount(){ var n = 0; for (var c in S.fm) n += Object.keys(S.fm[c]).length; return n; }
@@ -1001,7 +1179,7 @@ function checkAch(){
 var misTab = "daily";
 function renderMissions(){
   ensureMissions(); checkAch();          /* 새로 생긴 업적 단계를 이미 채웠으면 여기서 바로 받는다 */
-  setHTML($("#misTabs"), [["daily","일일 미션"],["ach","업적"]].map(function(t){
+  setHTML($("#misTabs"), [["daily","오늘"],["week","이번 주"],["ach","업적"]].map(function(t){
     return '<button data-m="'+t[0]+'" aria-pressed="'+(t[0]===misTab)+'">'+t[1]+'</button>';
   }).join(""));
   $$("#misTabs button").forEach(function(b){
@@ -1009,19 +1187,21 @@ function renderMissions(){
   });
   var host = $("#missionList"); setHTML(host, "");
 
-  if (misTab === "daily"){
-    S.missions.items.forEach(function(m){
+  if (misTab !== "ach"){
+    ensureWeek();
+    var wk = misTab === "week";
+    (wk ? S.week.items.map(function(m){ var p = weekDef(m.id); return { t:p.t, target:p.target, reward:p.gem, prog:m.prog, done:m.done }; }) : S.missions.items).forEach(function(m){
       var pct = Math.round(Math.min(1, m.prog/m.target)*100);
       var el = document.createElement("div");
       el.className = "mission" + (m.done ? " done" : "");
       setHTML(el, '<div class="mbadge'+(m.done?" ok":"")+'"><img src="img/ui_mis.png" alt="" aria-hidden="true"></div>' +
         '<div class="mi"><div class="mt"></div><div class="mbar"><i style="width:'+pct+'%"></i></div>' +
-        '<div class="mp">'+Math.min(m.prog,m.target)+' / '+m.target+'</div></div>' +
-        '<div class="reward">'+(m.done?"완료":'<i class="ic coin"></i>+'+m.reward)+'</div>');
+        '<div class="mp">'+Math.min(m.prog,m.target).toLocaleString()+' / '+m.target.toLocaleString()+'</div></div>' +
+        '<div class="reward">'+(m.done?"완료":'<i class="ic '+(wk?"gem":"coin")+'"></i>+'+m.reward)+'</div>');
       el.querySelector(".mt").textContent = m.t;
       host.appendChild(el);
     });
-    $("#misNote").textContent = "일일 미션은 매일 새로 바뀌어요. 조건을 채우면 자동으로 받아요.";
+    $("#misNote").textContent = wk ? "월요일마다 새로 바뀌어요. 보상은 보석이에요." : "매일 새로 바뀌어요. 조건을 채우면 자동으로 받아요.";
   } else {
     ACHG.forEach(function(g){
       var k = 0; while (k < g.s.length && S.ach[g.s[k][0]]) k++;
@@ -1219,20 +1399,35 @@ function fitCanvas(){
 }
 fitCanvas(); window.addEventListener("resize", function(){ fitCanvas(); if (paused && G && cur === "game") render(); });
 
-function startGame(key){
+function askQuit(then){           /* 하던 판을 그만둘 때. 오늘의 도전은 한 판뿐이라 지금 점수로 끝낸다 */
+  var day = G.mode === "daily", pr = G.mode === "practice";
+  ask(day ? "여기서 끝낼까요?" : "그만할까요?", day ? "지금 점수가 오늘의 기록으로 남아요." : pr ? "" : "이번 판 점수와 보상은 저장되지 않아요.", day ? "끝내기" : "그만하기", "계속하기", true).then(function(ok){
+    if (!ok || !G) return;
+    if (G.over || G.mode === "daily"){ finish(); return; }
+    stopGame(); then();
+  });
+}
+function startGame(key, opt){
   var def = Games.list.filter(function(g){ return g.key === key; })[0];
   if (!def) return;
-  var c = activeChar();
-  G = def.make(c);
-  G.mult = G.baseMult = totalMult(c);
+  opt = opt || {}; lastOpt = opt;
+  var c = opt.char ? Chars.byId(opt.char) : activeChar(), day = opt.mode === "daily", rnd = Math.random;
+  if (day && opt.r) Math.random = opt.r;            /* 무기처럼 시작할 때 정해지는 것도 그날은 모두 같게 */
+  try{ G = def.make(c); } finally { Math.random = rnd; }
+  G.mode = opt.mode || ""; G.opt = opt;
+  G.mult = G.baseMult = day ? c.mult : totalMult(c);   /* 오늘의 도전은 레벨과 상관없이 같은 조건 */
   /* 캐릭터 능력 + 피버 */
-  var ab = Chars.abil(c.id).fx; G.ab = ab;
+  var ab = Object.assign({}, Chars.abil(c.id).fx); G.ab = ab;
   G.shield = ab.shield || 0; G.revive = ab.revive || 0;
   G.fever = Math.min(0.99, ab.fStart || 0); G.feverT = 0; G.feverN = 0;
-  G.cos = activeCos();
+  G.cos = S.owned[c.id] ? fixCos(S.cos[c.id]) : freshCos();
   G.def = def;
   endT = 0; last = 0; setPause(false);
-  prevStars = 0; prevHearts = 3; prevCombo = 0; comboPop = 0; comboBig = 0; bonusT = 0;
+  if (day) opt.rule.f(G);
+  if (G.mode === "practice" && opt.stage > 0) G._enter(opt.stage);
+  RL = G.mode === "relay" ? { order:opt.order, n:0, t:0, last:0, score:0, wait:0, cap:0, healed:false } : null;
+  $("#pmRestart").hidden = day;
+  prevStars = 0; prevHearts = G.hearts; prevCombo = 0; comboPop = 0; comboBig = 0; bonusT = 0;
   if (DEV && S.admin.on){
     G.god = !!S.admin.god;
     if (S.admin.stage > 0 && G._enter) G._enter(S.admin.stage);
@@ -1275,27 +1470,24 @@ $("#pmResume").addEventListener("click", function(){ if (G && !G.over) setPause(
 $("#pmRestart").addEventListener("click", function(){
   if (!G) return;
   if (G.over){ finish(); return; }
-  ask("다시 시작할까요?", "이번 판 점수와 보상은 저장되지 않아요.", "다시 시작", "계속하기", true).then(function(ok){
+  ask("다시 시작할까요?", G.mode === "practice" ? "" : "이번 판 점수와 보상은 저장되지 않아요.", "다시 시작", "계속하기", true).then(function(ok){
     if (!ok || !G) return;
     if (G.over){ finish(); return; }
-    var k = G.def.key; stopGame(); startGame(k);
+    var k = G.def.key, op = lastOpt; stopGame(); again(k, op);
   });
 });
 $("#pmQuit").addEventListener("click", function(){
   if (!G) return;
   if (G.over){ finish(); return; }
-  ask("그만할까요?", "이번 판 점수와 보상은 저장되지 않아요.", "그만하기", "계속하기", true).then(function(ok){
-    if (!ok || !G) return;
-    if (G.over){ finish(); return; }
-    stopGame(); go("pick", false);
-  });
+  askQuit(function(){ go("pick", false); });
 });
 /* 다른 앱으로 가거나 화면이 꺼지면 자동으로 멈춘다. 이미 끝난 판은 결과 화면을 기다리지 않고 보상을 바로 저장한다 */
 function leaveSave(){ if (!G || cur !== "game") return; if (G.over) finish(); else { saveRun(); setPause(true); } }
 document.addEventListener("visibilitychange", function(){
   if (document.hidden) Snd.rest(); else Snd.wake();
   if (document.hidden) leaveSave();
-  else if (cur === "missions"){ ensureMissions(); renderMissions(); }   /* 켜 둔 채 날이 바뀌었을 때 */
+  else if (cur === "missions"){ ensureMissions(); renderMissions(); }
+  else if (cur === "pick") renderModes();   /* 켜 둔 채 날이 바뀌었을 때 */
 });
 window.addEventListener("blur", function(){ if (G && !G.over && cur === "game") setPause(true); });
 /* 세로 전용 — 가로로 눕히면 멈춤, 설치한 앱(전체 화면)에서는 세로로 고정 */
@@ -1309,6 +1501,7 @@ $("#btnPause").addEventListener("click", function(){ if (G && !G.over) setPause(
 function tap(x, y){
   if (!G || G.over) return;
   if (paused){ setPause(false); return; }
+  if (RL && RL.wait > 0) return;
   if (howT > 0){ if (howT < HOW_T - 0.4) endHow(); return; }
   G.tap(x, y); Snd.tap();
 }
@@ -1348,11 +1541,12 @@ function frame(now){
     if (howT <= 0) endHow();
     render(); return;
   }
+  if (RL && RL.wait > 0){ RL.wait -= dt; render(); return; }
   G.update(dt);
   if ((runAt += dt) > 5) saveRun();
 
   if (G.stars > prevStars){ Snd.get(); prevStars = G.stars; }
-  if (G.hearts > prevHearts) prevHearts = G.hearts;
+  if (G.hearts > prevHearts){ prevHearts = G.hearts; if (RL) RL.healed = true; }
   if (G.hearts < prevHearts){ Snd.hit(); prevHearts = G.hearts; }
   if (G.combo > prevCombo) comboPop = COMBO_POP;
   if (G.combo >= 10 && Math.floor(G.combo/10) > Math.floor(prevCombo/10)) comboBonus();
@@ -1360,6 +1554,7 @@ function frame(now){
   feverTick(dt);
   comboPop = Math.max(0, comboPop - dt);
   prevCombo = G.combo;
+  if (RL) relayTick(dt);
 
   render();
   if (G.over){ endT += dt; if (endT > 1.1) finish(); }
@@ -1437,34 +1632,39 @@ function medalOf(k){ if (k === "dalyeo" && S.g0) return 3;   /* 기준을 올리
   var b = S.best[k] || 0, n = 0; while (n < 3 && b >= MEDAL[k][n]) n++; return Math.max(n, S.m0[k] || 0); }
 function medalImg(n){ return n ? '<img class="medal" src="img/md_' + (4-n) + '.png" alt="' + MEDAL_NM[n] + '메달">' : ""; }
 function coinDiv(k){ return Object.prototype.hasOwnProperty.call(COIN_DIV,k) ? COIN_DIV[k] : 25; }
+var DAY_COIN = 300, DAY_GEM = 3;   /* 오늘의 도전을 끝내면 더 받는 보상 */
 /* 판 하나의 보상·기록을 저장본에 더한다. 끝난 판(finish)과 중간에 꺼진 판(settleRun)이 같이 쓴다 */
 function settle(r){
-  var c = Chars.byId(r.char), L = lvOf(c.id), ab = Chars.abil(c.id).fx || {}, o = { c:c, L:L };
+  var c = Chars.byId(r.char), have = S.owned[c.id] === true, L = have ? lvOf(c.id) : { lv:1, exp:0 }, div = r.mode === "relay" ? RL_DIV : coinDiv(r.key), ab = Chars.abil(c.id).fx || {}, o = { c:c, L:L };
   /* 무한 모드는 기록용 — 코인·경험치는 5단계까지 얻은 점수로만 준다 */
-  var coins = Math.floor(r.base/coinDiv(r.key) * (ab.coin || 1));
-  o.exp = Math.floor(r.base/coinDiv(r.key) * (ab.exp || 1));
-  o.isBest = r.score > (S.best[r.key]||0);
+  var coins = Math.floor(r.base/div * (ab.coin || 1));
+  o.exp = have ? Math.floor(r.base/div * (ab.exp || 1)) : 0;
+  o.isBest = !r.mode ? r.score > (S.best[r.key]||0) : r.mode === "relay" && r.score > S.relay;
   o.medal0 = medalOf(r.key);
   var coins0 = S.coins, gems0 = S.gems;
-  if (o.isBest) S.best[r.key] = r.score;
+  if (o.isBest){ if (r.mode) S.relay = r.score; else S.best[r.key] = r.score; }
+  if (r.mode === "daily"){ S.day.sc = Math.max(S.day.sc, r.score); S.coins += DAY_COIN; S.stats.coinsTotal += DAY_COIN; S.gems += DAY_GEM; }
+  if (!r.mode) S.top[r.key] = Math.max(S.top[r.key] || 0, Math.min(5, r.stage));
   S.coins += coins; S.stats.coinsTotal += coins; S.gems += o.isBest ? 2 : ((S.stats.plays+1) % 3 === 0 ? 1 : 0);
   S.stats.plays++;
   if (r.combo > S.stats.bestCombo) S.stats.bestCombo = r.combo;
 
   var n = MEDAL[r.key].filter(function(p){ return r.score >= p; }).length, f = S.fm[c.id] || {};
-  if (n > (f[r.key] || 0)){ f[r.key] = n; S.fm[c.id] = f; o.board = n; }
+  if (!r.mode && n > (f[r.key] || 0)){ f[r.key] = n; S.fm[c.id] = f; o.board = n; }
 
-  o.lvUp = 0; L.exp += o.exp;
+  o.lv0 = L.lv; o.lvUp = 0; L.exp += o.exp;
   while (L.lv < LV_MAX && L.exp >= expNeed(L.lv)){ L.exp -= expNeed(L.lv); L.lv++; o.lvUp++; }
   if (L.lv >= LV_MAX) L.exp = 0;
 
   ensureMissions();
   missionProgress("plays", 1);
-  missionProgress("p_" + r.key, 1);
+  if (r.mode !== "relay") missionProgress("p_" + r.key, 1);
+  if (r.mode) missionProgress(r.mode, 1);
+  if (r.endless && r.mode !== "daily") missionProgress("endless", 1);
   missionProgress("fever", r.fever);
   missionProgress("coins", coins);
   missionProgress("combo", r.combo, true);
-  missionProgress("stage", r.stage, true);
+  if (!r.mode) missionProgress("stage", r.stage, true);
   missionProgress("stars", r.stars);
   save(); refreshAll(); checkAch(); flush();
   o.coins = S.coins - coins0; o.gems = S.gems - gems0;
@@ -1473,20 +1673,25 @@ function settle(r){
 /* 하던 판을 5초마다, 그리고 앱을 나갈 때 적어 둔다. 휴대폰이 게임을 정리해도 다음에 열면 그때까지의 보상을 받는다 */
 var runAt = 0;
 function runOf(g){
-  var score = Math.min(MAXN, Math.max(0, Math.floor(g.score) || 0));
-  return { key:g.key, char:g.char.id, score:score, base:g.endless ? Math.min(score, Math.floor(g.coinScore) || 0) : score, combo:g.bestCombo, stars:g.stars, fever:g.feverN || 0, stage:g.stageIdx+1 };
+  var rl = g.mode === "relay" && RL;
+  if (rl && g === G) relayAdd();
+  var score = Math.min(MAXN, Math.max(0, Math.floor(rl ? RL.score : g.score) || 0));
+  return { key:g.key, mode:g.mode || "", endless:!rl && !!g.endless, char:g.char.id, score:score, base:rl ? (RL.cap ? Math.min(score, RL.cap) : score) : g.endless ? Math.min(score, Math.floor(g.coinScore) || 0) : score, combo:g.bestCombo, stars:g.stars, fever:g.feverN || 0, stage:g.stageIdx+1 };
 }
-function saveRun(){ runAt = 0; if (G && !G.over && !wiped && G.score >= 1) try{ localStorage.setItem("mgh_run", JSON.stringify(runOf(G))); }catch(e){} }
+function saveRun(){ runAt = 0; if (G && !G.over && !wiped && G.mode !== "practice" && (G.score >= 1 || RL)) try{ localStorage.setItem("mgh_run", JSON.stringify(runOf(G))); }catch(e){} }
 function clearRun(){ runAt = 0; try{ localStorage.removeItem("mgh_run"); }catch(e){} }
 function settleRun(){
   var o = null;
   try{ o = safeParse(localStorage.getItem("mgh_run") || "null"); }catch(e){}
   clearRun();
-  if (!isObj(o) || typeof o.key !== "string" || !own(MEDAL, o.key) || typeof o.char !== "string" || S.owned[o.char] !== true || !own(S.owned, o.char)) return;
+  if (!isObj(o) || typeof o.key !== "string" || !own(MEDAL, o.key) || typeof o.char !== "string") return;
+  if (o.mode && o.mode !== "daily" && o.mode !== "relay") return;
+  var mode = o.mode || "";
+  if (!Chars.CHARS.some(function(c){ return c.id === o.char; }) || !(own(S.owned, o.char) && S.owned[o.char] === true || mode === "daily" && S.day.d)) return;
   var score = Math.floor(num(o.score, 0, MAXN, 0));
   if (score < 1) return;
   toastBag = [];                         /* 업적·미션 알림은 아래 한 줄로 모은다 */
-  var r = settle({ key:o.key, char:o.char, score:score, base:Math.min(score, Math.floor(num(o.base, 0, MAXN, 0))),
+  var r = settle({ key:o.key, mode:mode, endless:o.endless === true, char:o.char, score:score, base:Math.min(score, Math.floor(num(o.base, 0, MAXN, 0))),
     combo:Math.floor(num(o.combo, 0, 1e5, 0)), stars:Math.floor(num(o.stars, 0, 1e5, 0)), fever:Math.floor(num(o.fever, 0, 1000, 0)), stage:Math.floor(num(o.stage, 1, 1000, 1)) });
   toastBag = null;
   toast("지난 판 보상을 받았어요 · 코인 +" + r.coins.toLocaleString() + (r.gems ? " · 보석 +" + r.gems.toLocaleString() : ""), true);
@@ -1494,39 +1699,48 @@ function settleRun(){
 function finish(){
   saveWarned = false;   /* 저장이 안 되면 판이 끝날 때마다 다시 알린다 */
   var g = G, run = runOf(g), score = run.score;
+  var mode = g.mode || "", legs = RL ? RL.n + 1 : 0, lc = Chars.byId(run.char);
   stopGame();
   toastBag = [];
-  var o = settle(run), c = o.c, L = o.L, lvUp = o.lvUp, isBest = o.isBest;
+  var o = mode === "practice" ? { c:lc, L:{}, lvUp:0, coins:0, exp:0, gems:0 } : settle(run), c = o.c, L = o.L, lvUp = o.lvUp, isBest = o.isBest;
   if (lvUp){ Snd.lvup(); toast("레벨 업! " + c.n + " Lv." + L.lv); }
   var gotEl = $("#resGot"), bag = toastBag; toastBag = null;
+  [10,20,30].forEach(function(n){ if (o.lv0 < n && L.lv >= n) bag.unshift("레벨 선물 · " + giftText(c, n)); });
   var md = medalOf(g.key), nx = MEDAL[g.key][md];
-  if (o.board) bag.unshift("메달판 · " + c.n + " " + g.def.name + " " + MEDAL_NM[o.board] + "메달");
-  if (md > o.medal0) bag.unshift(MEDAL_NM[md] + "메달을 땄어요!");
-  if (nx) bag.push(MEDAL_NM[md+1] + "메달까지 " + (nx - S.best[g.key]).toLocaleString() + "점");
-  if (g.endless) bag.push("무한 모드는 기록용이라 코인은 5단계까지만 받아요");
+  if (!mode){
+    if (o.board) bag.unshift("메달판 · " + c.n + " " + g.def.name + " " + MEDAL_NM[o.board] + "메달");
+    if (md > o.medal0) bag.unshift(MEDAL_NM[md] + "메달을 땄어요!");
+    if (nx) bag.push(MEDAL_NM[md+1] + "메달까지 " + (nx - S.best[g.key]).toLocaleString() + "점");
+    if (g.endless) bag.push("무한 모드는 기록용이라 코인은 5단계까지만 받아요");
+  }
+  if (mode === "daily") bag.push("오늘의 도전 보상 · 코인 +" + DAY_COIN + " · 보석 +" + DAY_GEM);
   setHTML(gotEl, ""); gotEl.hidden = !bag.length;
   bag.forEach(function(m){ var x = document.createElement("span"); x.textContent = m; gotEl.appendChild(x); });
 
-  $("#resultTitle").textContent = isBest ? "신기록!" : "게임 종료";
+  $("#resultTitle").textContent = (mode ? modeName(mode) + (isBest ? " 신기록!" : "") : isBest ? "신기록!" : "게임 종료");
+  $("#btnRetry").hidden = mode === "daily"; $("#btnCard").hidden = $("#btnShare").hidden = $("#resRewards").hidden = mode === "practice";
   $("#resScore").textContent = score.toLocaleString();
-  Chars.paint($("#resultChar"), c, activeCos(), { scale:1.2 });
+  Chars.paint($("#resultChar"), c, g.cos, { scale:1.2 });
   setHTML($("#resRewards"), '<div class="rw2"><i class="ic coin"></i><b>+'+o.coins.toLocaleString()+'</b><span>코인</span></div>' +
     '<div class="rw2"><i class="exp"></i><b>+'+o.exp.toLocaleString()+'</b><span>경험치</span></div>' +
     '<div class="rw2"><i class="ic gem"></i><b>+'+o.gems.toLocaleString()+'</b><span>보석</span></div>');
   /* 5단계를 넘겼으면 숫자 대신 '무한 모드'로 적는다 — 게임 안 표시와 맞춘다 */
   var reached = g.endless ? "무한 모드" : ((g.stageIdx+1) + "단계");
   var rows = [
-    ["도달 단계", reached],
+    mode === "relay" ? ["이어 달린 게임", legs + "개"] : ["도달 단계", reached],
     ["최고 콤보", g.bestCombo + " 콤보"],
     ["버틴 시간", Math.round(g.time) + "초"],
-    ["최고 기록", (S.best[g.key]||0).toLocaleString()]
+    mode === "daily" ? ["규칙", g.opt.rule.t] : mode === "practice" ? ["시작 단계", (g.opt.stage+1) + "단계"] : ["최고 기록", (mode === "relay" ? S.relay : S.best[g.key]||0).toLocaleString()]
   ];
   setHTML($("#resRows"), rows.map(function(r,i){
     return '<div class="resRow'+((i===3&&isBest)?" hl":"")+'"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>';
   }).join(""));
-  lastShare = "미니27 " + g.def.name + " " + score.toLocaleString() + "점" +
+  var d = new Date(), what = mode === "relay" ? "이어달리기" : mode === "daily" ? "오늘의 도전 " + (d.getMonth()+1) + "/" + d.getDate() + " · " + g.def.name : g.def.name;
+  lastCard = { c:c, cos:g.cos, score:score, title:what, name:S.owned[c.id] ? titled(c) : c.n, frame:S.owned[c.id] ? frameOf(c.id) : "", medal:mode ? 0 : MEDAL[g.key].filter(function(p){ return score >= p; }).length,
+    line:(mode === "daily" ? g.opt.rule.t : mode === "relay" ? legs + "게임 이어 달리기" : reached) + " · " + g.bestCombo + "콤보", date:d.getFullYear() + "." + (d.getMonth()+1) + "." + d.getDate() };
+  lastShare = "미니27 " + what + " " + score.toLocaleString() + "점" +
     (" · " + g.bestCombo + "콤보") +
-    " · " + reached + "까지. 이겨 보세요!";
+    " · " + (mode === "relay" ? legs + "게임" : mode === "daily" ? c.n + ", " + g.opt.rule.t : reached + "까지") + ". 이겨 보세요!";
   lastGameKey = g.key;
   go("result"); resultAt = Date.now();
 }
@@ -1535,8 +1749,9 @@ var resultAt = 0;
 document.addEventListener("click", function(e){
   if (cur === "result" && Date.now() - resultAt < 600){ e.stopPropagation(); e.preventDefault(); }
 }, true);
-var lastGameKey = "dalyeo", lastShare = "";
-$("#btnRetry").addEventListener("click", function(){ startGame(lastGameKey); });
+var lastOpt = null, lastGameKey = "dalyeo", lastShare = "";
+function again(k, op){ if (op && op.mode === "relay") openRelay(); else startGame(k, op && op.mode === "practice" ? op : null); }
+$("#btnRetry").addEventListener("click", function(){ again(lastGameKey, lastOpt); });
 $("#btnShare").addEventListener("click", function(){
   var txt = lastShare || "미니27에서 놀았어요!";
   function fallback(){
@@ -1570,7 +1785,8 @@ function render(){
 
   drawHUD();
   drawFever();
-  if (G.banner>0) drawBanner();
+  if (RL && RL.wait > 0) drawRelay();
+  else if (G.banner>0) drawBanner();
   if (paused) drawPaused();
   if (G.over) drawOver();
 }
@@ -1597,20 +1813,21 @@ function drawHUD(){
   var stm = U.img("ui_star"); if (stm) U.dBox(ctx, stm, 318, 30, 26); else { U.starPath(ctx,318,30,11); U.fs(ctx,"#ffd45e",OUT,2.4); }
   ctx.font='23px "Jua", system-ui, sans-serif';
   ctx.textAlign="right"; ctx.textBaseline="middle"; ctx.fillStyle=OUT;
-  ctx.fillText(Math.floor(G.score).toLocaleString(), 456, 31);
+  ctx.fillText(Math.floor(RL ? RL.score : G.score).toLocaleString(), 456, 31);
 
   /* 피버 중에는 이 칸에 남은 시간을 보여 준다 — 판 위에 쓰면 '거꾸로' 안내·우두머리 체력을 가렸다 */
   var fv = G.feverT > 0;
   U.rr(ctx,18,60,196,32,14); U.fs(ctx, fv ? "#ffd45e" : G.def.color, OUT, 3);
   U.ctext(ctx, fv ? "피버 ×" + ((G.ab && G.ab.fMul) || 2) + " · " + Math.ceil(G.feverT) + "초" : G.stageName, 116, 77, 17, OUT, null);
 
+  var pg = RL ? Math.min(1, RL.t/LEG) : G.prog;   /* 이어달리기는 다음 게임까지 남은 시간 */
   U.rr(ctx,226,62,240,26,13); U.fs(ctx,"#e6ddd2",OUT,3);
-  if (G.prog > 0.015){
+  if (pg > 0.015){
     ctx.save(); U.rr(ctx,226,62,240,26,13); ctx.clip();
-    ctx.fillStyle="#7fe0d0"; ctx.fillRect(226,62,240*G.prog,26); ctx.restore();
+    ctx.fillStyle="#7fe0d0"; ctx.fillRect(226,62,240*pg,26); ctx.restore();
     U.rr(ctx,226,62,240,26,13); U.fs(ctx,null,OUT,3);
   }
-  U.ctext(ctx, Math.round(G.prog*100)+"%", 346, 76, 15, OUT, null);
+  U.ctext(ctx, RL ? Math.max(0, Math.ceil(LEG - RL.t)) + "초" : Math.round(pg*100)+"%", 346, 76, 15, OUT, null);
 
   /* 콤보 — 입체로 세운다.
      평평한 노란 글씨는 배경이 매 게임·매 단계 바뀌는 자리(필드 오른쪽 위)에서
@@ -1718,6 +1935,7 @@ window.onInfoOpen = function(){ if (G && !G.over && cur === "game") setPause(tru
 window.onAppPause = function(){ leaveSave(); flush(); Snd.rest(); };
 load();
 ensureMissions();
+ensureWeek();
 settleRun();
 refreshAll();
 go("lobby", false);
