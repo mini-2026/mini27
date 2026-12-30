@@ -1086,3 +1086,13 @@ body:not([data-screen="lobby"]) .pill.me{ display:none }
 .lbInfo[data-frame=silver],.detStage[data-frame=silver],.dexCell[data-frame=silver]{box-shadow:0 0 0 4px #9FB0C2 inset,0 4px 0 var(--outline) !important}
 .lbInfo[data-frame=gold],.detStage[data-frame=gold],.dexCell[data-frame=gold]{box-shadow:0 0 0 4px #E8A200 inset,0 4px 0 var(--outline) !important}
 .modalPic{margin:0 0 12px} .cardPrev{display:block;width:auto;max-width:100%;height:auto;max-height:56vh;margin:0 auto;border-radius:12px}
+
+/* 1.0.25 — 둘이 대결·코디 */
+.modeCard.wide{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding:8px 12px;min-height:46px}
+.duPick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.duPick button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;background:#fff4c9;border:3px solid var(--outline);border-radius:14px;color:var(--outline)}
+.duPick img{width:46px;height:46px;object-fit:contain} .duPick b{font-family:var(--display);font-weight:400;font-size:16px}
+.lookCell{display:flex;flex-direction:column;gap:6px}
+.lkWear{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:0;background:none;border:0;color:inherit} .lkWear canvas{width:100% !important;height:auto !important;aspect-ratio:1}
+.lkWear:disabled canvas{opacity:.35}
+.lkSave{width:100%;min-height:44px;border:2.5px solid var(--outline);border-radius:12px;background:#fff;color:var(--outline);font-size:14px;font-weight:600}
