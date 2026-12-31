@@ -1,8 +1,8 @@
 @font-face{font-family:NotoKR;src:url(fonts/noto-400.woff) format("woff");font-weight:400 500;font-display:block}
 @font-face{font-family:NotoKR;src:url(fonts/noto-700.woff) format("woff");font-weight:600 900;font-display:block}
 @font-face{font-family:GameSym;src:url(fonts/sym.woff) format("woff");font-weight:400 900;font-display:block}
-/* 색 이모지 글꼴을 못 쓰는 브라우저(아이폰 등)는 이 줄을 건너뛰고 폰 이모지를 써요 */
-@font-face{font-family:GameEmoji;src:url(fonts/emoji.woff) format("woff") tech(color-CBDT);font-weight:400 900;font-display:block}
+/* 이모지: 안드로이드·아이폰이 모두 지원하는 형식(sbix)이에요. 못 쓰는 브라우저는 이 줄을 건너뛰고 폰 이모지를 써요 */
+@font-face{font-family:GameEmoji;src:url(fonts/emoji.woff) format("woff") tech(color-sbix);font-weight:400 900;font-display:block}
 /* 게임 글꼴을 써서 어떤 폰에서도 같게 보여요. 글꼴에 없는 글자가 폰 글꼴로 나와도 칸이 안 늘어나게 줄 간격을 고정해요 */
 html{line-height:1.4}
 button,input{font-family:inherit;line-height:inherit}
