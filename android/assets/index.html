@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="1.0.30">
+<meta name="app-version" content="1.0.31">
 <title>미니27</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
@@ -25,19 +25,19 @@
 </style>
 </head>
 <body><meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="app.css?v=1.0.30">
+<link rel="stylesheet" href="app.css?v=1.0.31">
 
 <div id="app">
 
   <!-- ─── 상단 바 ─────────────────────────────────── -->
   <div class="topbar" id="topbar">
-    <button class="pill back" id="btnBack" hidden aria-label="뒤로"><img src="img/ui_back.png" alt="" aria-hidden="true"></button>
+    <button class="pill back" id="btnBack" hidden aria-label="뒤로"><img src="img/ui_back.webp" alt="" aria-hidden="true"></button>
     <div class="pill me"><canvas id="meAvatar" width="56" height="56"></canvas>
       <span class="meTxt"><b id="meLv">Lv.1</b></span></div>
     <div class="grow"></div>
     <div class="pill cur"><i class="ic coin"></i><b id="coinN">0</b></div>
     <div class="pill cur"><i class="ic gem"></i><b id="gemN">0</b></div>
-    <button class="pill icon sndBtn" aria-label="소리 끄기"><img class="sOn" src="img/ui_snd.png" alt="" aria-hidden="true"><img class="sOff" src="img/ui_mute.png" alt="" aria-hidden="true"></button>
+    <button class="pill icon sndBtn" aria-label="소리 끄기"><img class="sOn" src="img/ui_snd.webp" alt="" aria-hidden="true"><img class="sOff" src="img/ui_mute.webp" alt="" aria-hidden="true"></button>
     <button class="pill icon" data-go="settings" aria-label="설정"><i class="ic gear"></i></button>
   </div>
 
@@ -54,10 +54,10 @@
       <div class="expWrap"><div class="expBar"><i id="heroExp"></i></div><span id="heroExpTxt">0 / 100</span></div>
     </div>
     <div class="menu">
-      <button class="big primary lbPlay" data-go="pick"><img class="mni" src="img/ui_play.png" alt="" aria-hidden="true">게임 시작</button>
+      <button class="big primary lbPlay" data-go="pick"><img class="mni" src="img/ui_play.webp" alt="" aria-hidden="true">게임 시작</button>
       <div class="lbQuick">
-        <button data-go="gacha"><img src="img/gc_close.png" alt="" aria-hidden="true">뽑기</button>
-        <button data-go="guide"><img src="img/ui_book.png" alt="" aria-hidden="true">가이드</button>
+        <button data-go="gacha"><img src="img/gc_close.webp" alt="" aria-hidden="true">뽑기</button>
+        <button data-go="guide"><img src="img/ui_book.webp" alt="" aria-hidden="true">가이드</button>
       </div>
     </div>
   </section>
@@ -75,8 +75,8 @@
   <!-- ─── 플레이 ───────────────────────────────────── -->
   <section class="screen play" data-screen="game" hidden>
     <div class="playBar">
-      <button class="pill ipill" id="btnPause" aria-label="일시정지"><img src="img/ui_pause.png" alt=""></button>
-      <button class="pill ipill sndBtn" aria-label="소리 끄기"><img class="sOn" src="img/ui_snd.png" alt="" aria-hidden="true"><img class="sOff" src="img/ui_mute.png" alt="" aria-hidden="true"></button>
+      <button class="pill ipill" id="btnPause" aria-label="일시정지"><img src="img/ui_pause.webp" alt=""></button>
+      <button class="pill ipill sndBtn" aria-label="소리 끄기"><img class="sOn" src="img/ui_snd.webp" alt="" aria-hidden="true"><img class="sOff" src="img/ui_mute.webp" alt="" aria-hidden="true"></button>
       <span class="hintInline" id="gameHint">터치</span>
     </div>
     <div class="cabinet"><canvas id="cv" width="480" height="840"></canvas>
@@ -157,7 +157,7 @@
       <button class="big primary" id="btnGacha">뽑기 <i class="ic coin"></i>500</button>
       <button class="big" id="btnGacha10">10번 <i class="ic coin"></i>4,500</button>
     </div>
-    <button class="big pickBtn" id="btnPick"><img src="img/ui_gem.png" alt="" aria-hidden="true">골라서 데려오기</button>
+    <button class="big pickBtn" id="btnPick"><img src="img/ui_gem.webp" alt="" aria-hidden="true">골라서 데려오기</button>
     <div class="pickGrid" id="pickGrid" hidden></div>
   </section>
 
@@ -216,9 +216,9 @@
     <h2 class="title">설정</h2>
 
     <div class="setList">
-      <label class="setRow"><span class="sl"><img src="img/s_bgm.png" alt="" aria-hidden="true">배경음악</span>
+      <label class="setRow"><span class="sl"><img src="img/s_bgm.webp" alt="" aria-hidden="true">배경음악</span>
         <input type="range" id="setBgm" min="0" max="100" step="5"></label>
-      <div class="setRow"><span class="sl"><img src="img/s_store.png" alt="" aria-hidden="true">저장 위치</span><b id="setStore">이 폰</b></div>
+      <div class="setRow"><span class="sl"><img src="img/s_store.webp" alt="" aria-hidden="true">저장 위치</span><b id="setStore">이 폰</b></div>
       <div class="setRow"><span>버전</span><b id="setVer"></b></div>
       <label class="setRow admin" id="adminRow" hidden><span>관리자 모드</span>
         <input type="checkbox" id="setAdmin"></label>
@@ -253,11 +253,11 @@
 
   <!-- ─── 하단 내비 ─────────────────────────────────── -->
   <nav class="nav" id="nav">
-    <button data-go="chars"><img class="nvi" src="img/ui_paw.png" alt="" aria-hidden="true"><span>캐릭터</span></button>
-    <button data-go="shop"><img class="nvi" src="img/ui_shop.png" alt="" aria-hidden="true"><span>상점</span></button>
-    <button data-go="lobby" class="home"><img class="nvi" src="img/ui_home.png" alt="" aria-hidden="true"><span>홈</span></button>
-    <button data-go="rank"><img class="nvi" src="img/ui_rank.png" alt="" aria-hidden="true"><span>기록</span></button>
-    <button data-go="missions"><img class="nvi" src="img/ui_mission.png" alt="" aria-hidden="true"><span>미션</span></button>
+    <button data-go="chars"><img class="nvi" src="img/ui_paw.webp" alt="" aria-hidden="true"><span>캐릭터</span></button>
+    <button data-go="shop"><img class="nvi" src="img/ui_shop.webp" alt="" aria-hidden="true"><span>상점</span></button>
+    <button data-go="lobby" class="home"><img class="nvi" src="img/ui_home.webp" alt="" aria-hidden="true"><span>홈</span></button>
+    <button data-go="rank"><img class="nvi" src="img/ui_rank.webp" alt="" aria-hidden="true"><span>기록</span></button>
+    <button data-go="missions"><img class="nvi" src="img/ui_mission.webp" alt="" aria-hidden="true"><span>미션</span></button>
   </nav>
 
   <div class="toast" id="toast" hidden></div>
@@ -274,11 +274,11 @@
   </div>
 </div>
 
-<script src="chars.js?v=1.0.30"></script>
-<script src="games.js?v=1.0.30"></script>
-<script src="app.js?v=1.0.30"></script>
-<script src="config.js?v=1.0.30"></script>
-<script src="app-info.js?v=1.0.30"></script>
+<script src="chars.js?v=1.0.31"></script>
+<script src="games.js?v=1.0.31"></script>
+<script src="app.js?v=1.0.31"></script>
+<script src="config.js?v=1.0.31"></script>
+<script src="app-info.js?v=1.0.31"></script>
 
 
 
