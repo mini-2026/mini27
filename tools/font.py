@@ -21,7 +21,10 @@ if '--check' in sys.argv:
         if f.replace('.woff', '') in T and not os.path.exists(f'{D}/{f}'): print('글꼴 파일 없음', f)
     sys.exit()
 from fontTools import subset
-from fontTools.ttLib import TTFont
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.tables.sbixGlyph import Glyph as SG
+from fontTools.ttLib.tables.sbixStrike import Strike
 from fontTools.ttLib.ttCollection import TTCollection
 from PIL import Image
 def sub(f, cs, out, feats=('kern',), **kw):
@@ -46,16 +49,29 @@ if cs:
     save(f, o, p)
 if ec:
     f, o, p = sub(EF, ec | {'\u200d', '\ufe0f'}, 'emoji.woff', ('*',), glyph_names=False)
-    k = 80 / 109   # 109 → 80 크기로 줄이고 색 수를 줄여 용량을 아껴요
-    for st, lo in zip(f['CBLC'].strikes, f['CBDT'].strikeData):
-        b = st.bitmapSizeTable; b.ppemX = b.ppemY = 80
-        for m in (b.hori, b.vert):
-            for a in ('ascender', 'descender', 'widthMax', 'minOriginSB', 'minAdvanceSB', 'maxBeforeBL', 'minAfterBL'): setattr(m, a, round(getattr(m, a) * k))
-        for g in lo.values():
-            im = Image.open(io.BytesIO(g.imageData)).convert('RGBA'); m = g.metrics
-            im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); z = io.BytesIO(); im.quantize(128, method=Image.Quantize.FASTOCTREE).save(z, 'PNG', optimize=True)
-            g.imageData = z.getvalue(); m.width, m.height = im.size
-            for a in ('BearingX', 'BearingY', 'Advance'): setattr(m, a, round(getattr(m, a) * k))
+    # 안드로이드·아이폰이 모두 지원하는 형식(sbix)으로 바꿔 담아요. 80 크기로 줄이고 색 수를 줄여 용량을 아껴요
+    k, u = 80 / 109, f['head'].unitsPerEm / 80; gl = f.getGlyphOrder(); pics = {}
+    for lo in f['CBDT'].strikeData:
+        for n, x in lo.items():
+            im = Image.open(io.BytesIO(x.imageData)).convert('RGBA'); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+            z = io.BytesIO(); im.quantize(128, method=Image.Quantize.FASTOCTREE).save(z, 'PNG', optimize=True)
+            pics[n] = (z.getvalue(), round(x.metrics.BearingX * k), round(x.metrics.BearingY * k) - im.height, im.width, im.height)
+    del f['CBDT'], f['CBLC']
+    st = Strike(ppem=80, resolution=72); g = {}
+    for n in gl:
+        pen = TTGlyphPen(None)
+        if n in pics:   # 왼쪽 아래가 (0,0)인 네모: 그림 자리만 알려 주고 화면에는 안 나와요
+            d, bx, by, w, h = pics[n]; x1, y1 = round((bx + w) * u), round((by + h) * u)
+            pen.moveTo((0, 0)); pen.lineTo((0, y1)); pen.lineTo((x1, y1)); pen.lineTo((x1, 0)); pen.closePath()
+            st.glyphs[n] = SG(glyphName=n, graphicType='png ', originOffsetX=bx, originOffsetY=by, imageData=d)
+        else: st.glyphs[n] = SG(glyphName=n)
+        g[n] = pen.glyph()
+    f['loca'] = newTable('loca'); t = f['glyf'] = newTable('glyf'); t.glyphOrder = gl; t.glyphs = g
+    m = f['maxp']; m.tableVersion = 0x00010000
+    for a in ('maxZones maxTwilightPoints maxStorage maxFunctionDefs maxInstructionDefs maxStackElements maxSizeOfInstructions maxComponentElements maxPoints maxContours maxCompositePoints maxCompositeContours maxComponentDepth').split(): setattr(m, a, 1 if a == 'maxZones' else 0)
+    for n in gl: g[n].recalcBounds(t); f['hmtx'][n] = (f['hmtx'][n][0], 0)
+    sb = f['sbix'] = newTable('sbix'); sb.version, sb.flags = 1, 1; sb.strikes = {80: st}
+    f['post'].formatType = 3.0
     save(f, o, p)
 print('못 넣은 글자:', sorted(used - done - SKIP)) if used - done - SKIP else None
 open(L, 'w', encoding='utf8').write(''.join(sorted(done)))
