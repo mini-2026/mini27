@@ -14,7 +14,7 @@ var VH = 680, EXT = VH - FH;
 var OUT = "#4a3a2e";
 var GIMG = {};
 (function(){ if (typeof Image === "undefined") return;
-  ["cookie","f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_slime","m_bat","m_sprout","m_frog","m_boss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","t_tree","t_pine","t_cactus"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".png"; GIMG[k] = i; });
+  ["cookie","f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_slime","m_bat","m_sprout","m_frog","m_boss","m_boss_wind","m_boss_swing","m_boss_hit","m_slime_moon","m_sprout_cave","m_bat_lava","m_sprout_lava","m_slime_snow","m_bat_snow","m_sprout_snow","m_bat_abyss","m_sprout_abyss","m_frog_abyss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","t_tree","t_pine","t_cactus"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".png"; GIMG[k] = i; });
   ["snow","night","desert","meadow","space"].forEach(function(k){ ["fl_","wl_"].forEach(function(p){ var i = new Image(); i.src = "img/"+p+k+".webp"; GIMG[p+k] = i; }); });
   ["meadow","desert","snow","night","lava","space","bush"].forEach(function(k){ var i = new Image(); i.src = "img/gr_"+k+".webp"; GIMG["gr_"+k] = i; });
   ["meadow","sky","dusk","space","night","snow","desert","mint","cave","lava","gold","abyss"].forEach(function(k){ var i = new Image(); i.src = "img/bg_"+k+".webp"; GIMG["bg_"+k] = i; }); })();
@@ -1567,7 +1567,10 @@ var MJ = {
      보통 실력이면 17분씩 안 끝났다(봇 측정 12/24) */
   HPUP:1.2,
   /* 몬스터 그림 높이. 판정(몸 24 · 화살 18)은 그대로라 난이도는 안 바뀐다 */
-  FOE:{ m_slime:44, m_bat:54, m_frog:54, m_sprout:64 }, BOSS:118,
+  FOE:{ m_slime:44, m_bat:54, m_frog:54, m_sprout:64,
+        /* 맵별 몬스터 — 이름은 m_종류_배경. 그림이 없는 조합은 기본 그림이 나온다 */
+        m_slime_moon:51, m_slime_snow:49, m_bat_lava:58, m_bat_snow:58, m_bat_abyss:58,
+        m_sprout_cave:66, m_sprout_lava:70, m_sprout_snow:66, m_sprout_abyss:70, m_frog_abyss:63 }, BOSS:120,
   PANEL:388,                       /* 이 아래는 무기 정보판 — 세상이 아니라 UI다 */
 
   /* 무기 5종. 같은 "자동 공격"인데 체감이 전부 달라야 한다.
@@ -2036,18 +2039,22 @@ function makeBattle(char){
     ctx.save();
     if (f.ph === 1){
       ctx.beginPath(); ctx.rect(-40,-80,80,80); ctx.clip();
-      ctx.translate(0, (1-f.rise)*68);
+      ctx.translate(0, (1-f.rise)*74);
     }
     var bob = f.air>0 ? 0 : Math.abs(Math.sin(f.t*7))*3;
     var lift = f.air>0 ? -Math.sin((1-f.air/f.airMax)*Math.PI)*74 : 0;
     ctx.translate(0, -bob + lift);
-    var mk = f.gnd ? "m_sprout" : f.maxHp>=3 ? "m_frog" : f.maxHp===2 ? "m_bat" : "m_slime", mim = gimg(mk);
+    var mk = f.gnd ? "m_sprout" : f.maxHp>=3 ? "m_frog" : f.maxHp===2 ? "m_bat" : "m_slime", bat = mk==="m_bat";
+    f.map = f.map || g.bgNow;                       /* 단계가 바뀌어도 나올 때 모습 그대로 */
+    if (gimg(mk+"_"+f.map)) mk += "_"+f.map;
+    var mim = gimg(mk);
     if (mim){
-      var fy = mk==="m_bat" ? -6 : 0, fh = MJ.FOE[mk], hy = fy - fh - 11;
+      var fy = bat ? -6 : 0, fh = MJ.FOE[mk], hy = fy - fh - 11;
       dFoot(ctx, mim, 0, fy, fh, f.side > 0);
       /* 맞으면 밝게 — ctx.filter는 iOS Safari에서 안 돼서 '더하기 합성'으로 한 번 더 그린다 */
       if (f.maxHp > 4) hpBar(ctx, f, hy);
       else if (f.maxHp > 1){
+        ctx.fillStyle = "rgba(74,58,46,.7)"; ctx.fillRect(-f.maxHp*6 - 1, hy-2, f.maxHp*12 + 2, 9);   /* 붉은 배경에서도 보이게 */
         for (var h2=0; h2<f.maxHp; h2++){
           ctx.fillStyle = h2 < f.hp ? "#FF6B6B" : "rgba(255,255,255,.25)";
           ctx.fillRect(-f.maxHp*6 + h2*12 + 1, hy, 10, 5);
@@ -2084,7 +2091,7 @@ function makeBattle(char){
     var dark = g.wp.acc;
     var face = g.px < b.x ? -1 : 1;            /* 플레이어 쪽을 본다 */
     var br   = 0;
-    var bim = gimg("m_boss");
+    var bim = gimg(b.dead > 0 ? "m_boss_hit" : b.wind > 0 ? "m_boss_wind" : b.swing > 0 ? "m_boss_swing" : "m_boss") || gimg("m_boss");
     if (bim){
       dFoot(ctx, bim, 0, 0, MJ.BOSS + br, face < 0);
     } else {
