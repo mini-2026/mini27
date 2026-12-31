@@ -59,7 +59,7 @@ function starPath(ctx,x,y,r){
   ctx.closePath();
 }
 function ctext(ctx,str,x,y,size,fill,stroke){
-  ctx.font=size+'px NotoKR,system-ui,sans-serif';
+  ctx.font=size+'px NotoKR,GameSym,GameEmoji,system-ui,sans-serif';
   ctx.textAlign="center"; ctx.textBaseline="middle";
   if (stroke){ ctx.lineWidth=Math.max(4,size*0.26); ctx.strokeStyle=stroke; ctx.lineJoin="round"; ctx.strokeText(str,x,y); }
   ctx.fillStyle=fill; ctx.fillText(str,x,y);
@@ -1516,9 +1516,9 @@ function makeEat(char){
       ctx.save(); ctx.translate(38, 77); ctx.scale(1.05,1.05);
       drawItem(ctx, g.order, g.time); ctx.restore();
       ctx.textAlign="left"; ctx.textBaseline="middle";
-      ctx.font='600 11px NotoKR,system-ui,sans-serif';
+      ctx.font='600 11px NotoKR,GameSym,GameEmoji,system-ui,sans-serif';
       ctx.fillStyle="#8a7a6d"; ctx.fillText("주문", 62, 66);
-      ctx.font='19px NotoKR,system-ui,sans-serif';
+      ctx.font='19px NotoKR,GameSym,GameEmoji,system-ui,sans-serif';
       ctx.fillStyle=OUT; ctx.fillText(g.order.n || "", 62, 85);
       ctx.textAlign="right";
       ctx.fillStyle="#E05C87"; ctx.fillText("×"+g.orderN, 154, 85);
@@ -2368,7 +2368,7 @@ function makeBattle(char){
     ctx.restore();
 
     ctx.textAlign="left"; ctx.textBaseline="middle";
-    ctx.font='20px NotoKR,system-ui,sans-serif';
+    ctx.font='20px NotoKR,GameSym,GameEmoji,system-ui,sans-serif';
     ctx.fillStyle=w.col; ctx.fillText(w.n, 74, y+24);
     /* 무기 난이도 — 세기가 아니라 "다루기 까다로운 정도" */
     var nw = ctx.measureText(w.n).width;
@@ -2376,12 +2376,12 @@ function makeBattle(char){
       ctx.fillStyle = dl < w.lv ? "#FFD45E" : "rgba(255,255,255,.18)";
       ctx.beginPath(); ctx.arc(74 + nw + 12 + dl*10, y+24, 3.4, 0, 6.2832); ctx.fill();
     }
-    ctx.font='600 13px NotoKR,system-ui,sans-serif';
+    ctx.font='600 13px NotoKR,GameSym,GameEmoji,system-ui,sans-serif';
     ctx.fillStyle="rgba(255,255,255,.62)"; ctx.fillText(w.d, 74, y+42);
 
     /* 레벨 · 경험치 — 오른쪽 위 구석 */
     ctx.textAlign="right";
-    ctx.font='17px NotoKR,system-ui,sans-serif';
+    ctx.font='17px NotoKR,GameSym,GameEmoji,system-ui,sans-serif';
     ctx.fillStyle="#FFD45E"; ctx.fillText("Lv."+g.lv, FW-14, y+22);
     ctx.fillStyle="rgba(255,255,255,.16)"; ctx.fillRect(FW-70, y+34, 56, 5);
     ctx.fillStyle="#7FE0D0";
@@ -2398,7 +2398,7 @@ function makeBattle(char){
     var cw = 144, gap = 10, x0 = 14;
     for (var i=0;i<3;i++){
       var sx = x0 + i*(cw+gap), sy = y+62;
-      ctx.font='600 13px NotoKR,system-ui,sans-serif';
+      ctx.font='600 13px NotoKR,GameSym,GameEmoji,system-ui,sans-serif';
       ctx.textAlign="left";  ctx.fillStyle="rgba(255,255,255,.62)";
       ctx.fillText(stats[i].n, sx, sy);
       ctx.textAlign="right"; ctx.fillStyle="rgba(255,255,255,.88)";

@@ -6,7 +6,7 @@ chk(){ n="$1"; shift; out=$("$@" 2>/dev/null); if [ -n "$out" ]; then echo "❗ 
 chk "비밀 정보" grep -rnIiE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][A-Za-z0-9_\-]{12,}" $A tools .github
 chk "AI 호출 없음" grep -rnIiE "openai|anthropic|generativelanguage|claude\.ai" $A
 chk "위험 코드" grep -rnIE "eval\(|new Function|\.innerHTML\s*=|document\.write" $A
-chk "http 주소" sh -c "grep -rnoIE 'http://[^\"'\'' )]+' $A | grep -vE 'www.w3.org/|fonts/OFL.txt'"
+chk "http 주소" sh -c "grep -rnoIE 'http://[^\"'\'' )]+' $A | grep -vE 'www.w3.org/|fonts/.*[.]txt'"
 chk "외부 스크립트" grep -rnIE "<script[^>]+src=\"https?:" $A
 chk "CSP" sh -c "grep -q \"Content-Security-Policy\" $A/index.html || echo 'index.html CSP 없음'"
 chk "debuggable" grep -n "android:debuggable=\"true\"" $M
