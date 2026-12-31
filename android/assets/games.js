@@ -236,7 +236,7 @@ var Scene = (function(){
     /* 땅 — 일러스트 바닥 띠를 옆으로 이어 깐다. 그림의 땅 표면(GRT)을 gy에 맞춘다 */
     var GRM = { meadow:"meadow", dusk:"meadow", sky:"meadow", mint:"meadow", candy:"meadow", grape:"meadow",
                 desert:"desert", gold:"desert", shallow:"desert", reef:"desert", kelp:"desert", deep:"desert", abyssal:"desert",
-                snow:"snow", forest:"night", night:"night", abyss:"night", cave:"lava", lava:"lava", space:"space", moon:"space" };
+                snow:"snow", forest:"night", night:"night", abyss:"desert", cave:"space", lava:"lava", space:"space", moon:"space" };
     var GRT = { meadow:[51,"#845736"], desert:[55,"#CE9657"], snow:[51,"#ADC4CB"], night:[52,"#392C3F"], lava:[53,"#543532"], space:[48,"#573F63"] };
     var gk = GRM[name] || "meadow", gm = gimg("gr_" + gk);
     if (gm){
