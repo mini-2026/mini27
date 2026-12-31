@@ -1565,6 +1565,8 @@ var MJ = {
   /* 무한 모드에서 단계마다 적 체력이 느는 양. 강화는 판 내내 쌓이는데 적 체력이 그대로라
      보통 실력이면 17분씩 안 끝났다(봇 측정 12/24) */
   HPUP:1.2,
+  /* 몬스터 그림 높이. 판정(몸 24 · 화살 18)은 그대로라 난이도는 안 바뀐다 */
+  FOE:{ m_slime:44, m_bat:54, m_frog:54, m_sprout:64 }, BOSS:118,
   PANEL:388,                       /* 이 아래는 무기 정보판 — 세상이 아니라 UI다 */
 
   /* 무기 5종. 같은 "자동 공격"인데 체감이 전부 달라야 한다.
@@ -1748,7 +1750,7 @@ function makeBattle(char){
       if (g.combo > g.bestCombo) g.bestCombo = g.combo;
       g.addScore(2600);
       g.burst(b.x, GY-50, "#FFD45E", 26);
-      g.pop(b.x, GY-110, "쓰러뜨렸어요!", "#FFD45E");
+      g.pop(b.x, GY-MJ.BOSS-26, "쓰러뜨렸어요!", "#FFD45E");
       return true;
     }
     return false;
@@ -2025,29 +2027,29 @@ function makeBattle(char){
     var col = (f.maxHp>=3 ? "#A05CC0" : f.maxHp===2 ? "#D4604E" : "#E8846E");
     if (f.ph === 0){
       ctx.beginPath();
-      ctx.moveTo(-22,0); ctx.quadraticCurveTo(-16,-12,0,-12);
-      ctx.quadraticCurveTo(16,-12,22,0); ctx.closePath();
+      ctx.moveTo(-30,0); ctx.quadraticCurveTo(-22,-16,0,-16);
+      ctx.quadraticCurveTo(22,-16,30,0); ctx.closePath();
       fs(ctx,"#6B5848",OUT,2.6);
       return;
     }
     ctx.save();
     if (f.ph === 1){
-      ctx.beginPath(); ctx.rect(-24,-40,48,40); ctx.clip();
-      ctx.translate(0, (1-f.rise)*38);
+      ctx.beginPath(); ctx.rect(-40,-80,80,80); ctx.clip();
+      ctx.translate(0, (1-f.rise)*68);
     }
     var bob = f.air>0 ? 0 : Math.abs(Math.sin(f.t*7))*3;
     var lift = f.air>0 ? -Math.sin((1-f.air/f.airMax)*Math.PI)*74 : 0;
     ctx.translate(0, -bob + lift);
     var mk = f.gnd ? "m_sprout" : f.maxHp>=3 ? "m_frog" : f.maxHp===2 ? "m_bat" : "m_slime", mim = gimg(mk);
     if (mim){
-      var fy = mk==="m_bat" ? -6 : 0, fh = mk==="m_slime" ? 28 : 34;
+      var fy = mk==="m_bat" ? -6 : 0, fh = MJ.FOE[mk], hy = fy - fh - 11;
       dFoot(ctx, mim, 0, fy, fh, f.side > 0);
       /* 맞으면 밝게 — ctx.filter는 iOS Safari에서 안 돼서 '더하기 합성'으로 한 번 더 그린다 */
-      if (f.maxHp > 4) hpBar(ctx, f, -46);
+      if (f.maxHp > 4) hpBar(ctx, f, hy);
       else if (f.maxHp > 1){
         for (var h2=0; h2<f.maxHp; h2++){
           ctx.fillStyle = h2 < f.hp ? "#FF6B6B" : "rgba(255,255,255,.25)";
-          ctx.fillRect(-13 + h2*10, -44, 8, 4);
+          ctx.fillRect(-f.maxHp*6 + h2*12 + 1, hy, 10, 5);
         }
       }
       ctx.restore(); return;
@@ -2069,7 +2071,7 @@ function makeBattle(char){
 
   /* 보스 — 커다란 고양이. 몸 색은 지금 든 무기 색을 따라간다. */
   function drawBoss(ctx, b){
-    ctx.save(); ctx.translate(b.x, GY);
+    ctx.save(); ctx.translate(clamp(b.x, 50, FW-50), GY);   /* 커진 몸이 화면 끝에서 잘리지 않게 그림만 안쪽으로 */
     if (g.inT < .5) ctx.globalAlpha = smooth(g.inT/.5);      /* 보스는 서서히 나타난다 */
     if (b.dead > 0){ ctx.globalAlpha = Math.max(0, b.dead/0.9); ctx.rotate((1-b.dead/0.9)*0.5); }
     var sway = Math.sin(b.t*3)*3;
@@ -2083,7 +2085,7 @@ function makeBattle(char){
     var br   = 0;
     var bim = gimg("m_boss");
     if (bim){
-      dFoot(ctx, bim, 0, 0, 84 + br, face < 0);
+      dFoot(ctx, bim, 0, 0, MJ.BOSS + br, face < 0);
     } else {
 
     /* 꼬리 — 뒤쪽에서 느리게 흔들린다 */
@@ -2173,13 +2175,13 @@ function makeBattle(char){
 
     /* 할퀴기 예고 — 고정색 '!'와 옅은 발톱 자국 (깜빡이지 않는다) */
     if (b.wind > 0){
-      ctext(ctx, "!", 0, -112, 30, "#FF6B6B", OUT);
+      ctext(ctx, "!", 0, -MJ.BOSS-22, 30, "#FF6B6B", OUT);
       ctx.save(); ctx.globalAlpha = 0.35;
       ctx.strokeStyle="#FF6B6B"; ctx.lineWidth=5; ctx.lineCap="round";
       for (var q0=0;q0<3;q0++){
         ctx.beginPath();
-        ctx.moveTo(face*(34 + q0*6), -52 + q0*15);
-        ctx.lineTo(face*(58 + q0*6), -34 + q0*15);
+        ctx.moveTo(face*(48 + q0*6), -72 + q0*18);
+        ctx.lineTo(face*(74 + q0*6), -50 + q0*18);
         ctx.stroke();
       }
       ctx.restore();
@@ -2190,8 +2192,8 @@ function makeBattle(char){
       ctx.strokeStyle="#FFF1F1"; ctx.lineWidth=5; ctx.lineCap="round";
       for (var q=0;q<3;q++){
         ctx.beginPath();
-        ctx.moveTo(face*(34 + q*6), -52 + q*15);
-        ctx.lineTo(face*(58 + q*6), -34 + q*15);
+        ctx.moveTo(face*(48 + q*6), -72 + q*18);
+        ctx.lineTo(face*(74 + q*6), -50 + q*18);
         ctx.stroke();
       }
       ctx.restore();
