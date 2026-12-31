@@ -1574,13 +1574,13 @@ var MJ = {
   WEAPONS:[
     { id:"sword", n:"대검", type:"melee", dmg:4, up:0.8, cd:0.86, range:96,  lv:2,
       col:"#DDE3EC", acc:"#C97C33", d:"느리지만 한 방이 가장 커요" },        /* 4.65/s · 보스 9.5초 */
-    { id:"dagger",n:"단검", type:"melee", dmg:1, up:0.9, cd:0.18, range:54,  lv:3,
+    { id:"dagger",n:"단검", type:"melee", dmg:1, up:1, cd:0.18, range:54,  lv:3,
       col:"#F2F5FA", acc:"#7FE0D0", d:"짧아요. 붙어야 하지만 가장 빨라요" },   /* 5.56/s · 보스 7.9초 */
     { id:"bow",   n:"활",   type:"shot",  dmg:3, up:0.8, cd:1.30, range:FW, sv:380, pierce:true, lv:1,
       col:"#C9A227", acc:"#8A5E3C", d:"화살이 줄줄이 꿰뚫어요. 떼에 강해요" }, /* 2.86/s · 보스는 제일 느리지만 떼는 제일 빠르다 (0.80초일 때 봇 점수가 다른 무기의 2배라 늦춤) */
     { id:"gun",   n:"총",   type:"shot",  dmg:2, up:0.6, cd:0.45, range:FW, sv:660, lv:1,
       col:"#8A94A6", acc:"#3A4150", d:"탄이 빨라요. 거리를 벌려도 닿아요" },  /* 3.57/s · 보스 12.3초 */
-    { id:"fan",   n:"부채", type:"melee", dmg:2, up:0.6, cd:0.72, range:84, both:true, lv:2,
+    { id:"fan",   n:"부채", type:"melee", dmg:2, up:0.7, cd:0.72, range:84, both:true, lv:2,
       col:"#FF9FC4", acc:"#B9A7FF", d:"앞뒤 양쪽을 동시에. 끼었을 때 강해요" } /* 한쪽 2.78/s · 양쪽 5.56/s */
   ],
 
@@ -1604,6 +1604,7 @@ var MJ = {
       bg:"abyss" }
   ],
 
+  DMGP:0.35,                       /* 강화 카드 3장 중에 공격력이 낄 확률 */
   UPGRADES:[
     { id:"dmg",   t:"공격력 ↑",     d:"한 방이 더 세져요", c:"#FF8D7A" },
     { id:"speed", t:"공격 속도 ↑",  d:"휘두르는 간격이 짧아져요", c:"#7FE0D0" },
@@ -1677,10 +1678,12 @@ function makeBattle(char){
       if (u.id === "walk")  return g.up.walk < 2.0;
       return true;
     });
-    var pick = [];
-    while (pick.length < 3 && pool.length){
+    /* 공격력은 가끔만 나온다. 전에는 넷 중 셋을 뽑아 75%, 활·총은 늘 나왔다. 다른 카드가 2장이 안 되면 꼭 넣는다 */
+    var dmg = pool.shift(), withDmg = pool.length < 2 || Math.random() < MJ.DMGP, pick = [];   /* 맨 앞은 늘 공격력 */
+    while (pick.length < (withDmg ? 2 : 3) && pool.length){
       pick.push(pool.splice(Math.floor(Math.random()*pool.length), 1)[0]);
     }
+    if (withDmg) pick.splice(Math.floor(Math.random()*(pick.length+1)), 0, dmg);
     g.cards = pick; g.cursor = 0; g.curT = 0; g.choosing = true; g.chooseT = 0;
   }
   function applyUpgrade(u){
