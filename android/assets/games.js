@@ -14,7 +14,7 @@ var VH = 680, EXT = VH - FH;
 var OUT = "#4a3a2e";
 var GIMG = {};
 (function(){ if (typeof Image === "undefined") return;
-  ["f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_boss","m_boss_wind","m_boss_swing","m_boss_hit","m_slime_moon","m_sprout_cave","m_bat_lava","m_sprout_lava","m_slime_snow","m_bat_snow","m_sprout_snow","m_bat_abyss","m_sprout_abyss","m_frog_abyss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","t_tree","t_pine","t_cactus"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".webp"; GIMG[k] = i; });
+  ["f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_boss","m_boss_wind","m_boss_swing","m_boss_hit","m_slime_moon","m_sprout_cave","m_bat_lava","m_sprout_lava","m_slime_snow","m_bat_snow","m_sprout_snow","m_bat_abyss","m_sprout_abyss","m_frog_abyss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","u_shield","u_push","u_ice","u_dbl","t_tree","t_pine","t_cactus"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".webp"; GIMG[k] = i; });
   ["snow","night","desert","meadow","space"].forEach(function(k){ ["fl_","wl_"].forEach(function(p){ var i = new Image(); i.src = "img/"+p+k+".webp"; GIMG[p+k] = i; }); });
   ["meadow","desert","snow","night","lava","space","bush"].forEach(function(k){ var i = new Image(); i.src = "img/gr_"+k+".webp"; GIMG["gr_"+k] = i; });
   ["meadow","sky","dusk","space","night","snow","desert","mint","cave","lava","gold","abyss"].forEach(function(k){ var i = new Image(); i.src = "img/bg_"+k+".webp"; GIMG["bg_"+k] = i; }); })();
@@ -1556,7 +1556,7 @@ var MJ = {
   GY:330, PAD:46, WALK:118,
   /* 무한 모드에서 단계마다 적 체력이 느는 양. 강화는 판 내내 쌓이는데 적 체력이 그대로라
      보통 실력이면 17분씩 안 끝났다(봇 측정 12/24) */
-  HPUP:1.0,
+  HPUP:0.8,
   /* 몬스터 그림 높이. 판정(몸 24 · 화살 18)은 그대로라 난이도는 안 바뀐다 */
   FOE:{ /* 이름은 m_종류_배경. 단계의 hp·from을 바꾸면 새 조합의 그림도 있어야 한다 */
         m_slime_moon:51, m_slime_snow:49, m_bat_lava:58, m_bat_snow:58, m_bat_abyss:58,
@@ -1574,8 +1574,8 @@ var MJ = {
   WEAPONS:[
     { id:"sword", n:"대검", type:"melee", dmg:4, up:0.8, cd:0.86, range:96,  lv:2,
       col:"#DDE3EC", acc:"#C97C33", d:"느리지만 한 방이 가장 커요" },        /* 4.65/s · 보스 9.5초 */
-    { id:"dagger",n:"단검", type:"melee", dmg:1, up:1, cd:0.18, range:54,  lv:3,
-      col:"#F2F5FA", acc:"#7FE0D0", d:"짧아요. 붙어야 하지만 가장 빨라요" },   /* 5.56/s · 보스 7.9초 */
+    { id:"dagger",n:"단검", type:"melee", dmg:1.5, up:1, cd:0.18, range:54,  lv:3,
+      col:"#F2F5FA", acc:"#7FE0D0", d:"짧아요. 붙어야 하지만 가장 빨라요" },   /* 8.33/s — 짧아서 붙어야 하는 만큼 높인다(봇 12/31) */
     { id:"bow",   n:"활",   type:"shot",  dmg:3, up:0.8, cd:1.30, range:FW, sv:380, pierce:true, lv:1,
       col:"#C9A227", acc:"#8A5E3C", d:"화살이 줄줄이 꿰뚫어요. 떼에 강해요" }, /* 2.86/s · 보스는 제일 느리지만 떼는 제일 빠르다 (0.80초일 때 봇 점수가 다른 무기의 2배라 늦춤) */
     { id:"gun",   n:"총",   type:"shot",  dmg:2, up:0.6, cd:0.45, range:FW, sv:660, lv:1,
@@ -1604,14 +1604,22 @@ var MJ = {
       bg:"abyss" }
   ],
 
-  DMGP:0.35,                       /* 강화 카드 3장 중에 공격력이 낄 확률 */
+  /* w = 나올 무게(클수록 자주). 공격력은 세서 가장 드물게, 효과가 순한 카드는 자주 나온다 */
   UPGRADES:[
-    { id:"dmg",   t:"공격력 ↑",     d:"한 방이 더 세져요", c:"#FF8D7A" },
-    { id:"speed", t:"공격 속도 ↑",  d:"휘두르는 간격이 짧아져요", c:"#7FE0D0" },
-    { id:"range", t:"공격 범위 ↑",  d:"더 멀리서도 닿아요",       c:"#B9A7FF" },
-    { id:"walk",  t:"이동 속도 ↑",  d:"더 빨리 걸어요",           c:"#FFD45E" },
-    { id:"heal",  t:"하트 회복",    d:"하트를 하나 되찾아요",     c:"#FF9FC4" }
-  ]
+    { id:"dmg",   w:1, t:"공격력 ↑",    d:"한 방이 더 세져요", c:"#FF8D7A" },
+    { id:"speed", w:3,   t:"공격 속도 ↑", d:"휘두르는 간격이 짧아져요", c:"#7FE0D0" },
+    { id:"range", w:3,   t:"공격 범위 ↑", d:"더 멀리서도 닿아요",       c:"#B9A7FF" },
+    { id:"walk",  w:2,   t:"이동 속도 ↑", d:"더 빨리 걸어요",           c:"#FFD45E" },
+    { id:"heal",  w:4,   t:"하트 회복",   d:"하트를 하나 되찾아요",     c:"#FF9FC4" },
+    { id:"shield",w:2.5,   t:"보호막",      d:"한 번 맞아도 하트가 안 깎여요", c:"#D7F0FF" },
+    { id:"push",  w:3,   t:"밀치기 ↑",    d:"때리면 주변 몬스터가 밀려나요", c:"#C9E8A6" },
+    { id:"ice",   w:2.5,   t:"꽁꽁 ↑",      d:"가끔 주변 몬스터가 얼어붙어요", c:"#8FA8F0" },
+    { id:"dbl",   w:2,   t:"점수 2배",    d:"10초 동안 점수를 두 배로 받아요", c:"#CFC4FF" }
+  ],
+  UPMAX:3,                         /* 밀치기·꽁꽁은 3번까지 */
+  PUSH:[0,30,44,58], PUSHR:80, PUSHCD:0.9,   /* 밀리는 거리 · 맞은 자리에서 이만큼 안 · 한 몬스터가 다시 밀리기까지(단검이 계속 밀지 않게) */
+  ICE:[0,6,4.5,3.2], ICER:95, ICET:1,        /* 몇 초마다 · 범위 · 얼어 있는 시간 */
+  DBLT:10
 };
 
 function makeBattle(char){
@@ -1622,13 +1630,13 @@ function makeBattle(char){
   g.px = FW/2; g.face = 1; g.cd = 0; g.swing = 0; g.walkT = 0;
   g.foes = []; g.shots = []; g.spawnT = 0; g.killed = 0;
   g.lv = 1; g.exp = 0; g.need = 4; g.comboT = 0;
-  g.up = { dmg:0, cdMul:1, range:0, walk:1 };
+  g.up = { dmg:0, cdMul:1, range:0, walk:1, push:0, ice:0 }; g.iceT = 0; g.dblT = 0;
   g.boss = null; g.waveT = 0;
   g.choosing = false; g.cards = []; g.cursor = 0; g.curT = 0; g.lvFx = 0;
   g.wp = MJ.WEAPONS[Math.floor(Math.random()*MJ.WEAPONS.length)];
 
   function dmgNow(){  return Math.round((g.wp.dmg + g.wp.up*g.up.dmg)*10)/10; }
-  function cdNow(){   return Math.max(0.10, g.wp.cd * g.up.cdMul); }
+  function cdNow(){   return Math.max(0.06, g.wp.cd * g.up.cdMul); }
   function rangeNow(){ return g.wp.type === "shot" ? FW : g.wp.range + g.up.range; }
   function walkNow(){ return MJ.WALK * g.up.walk; }
 
@@ -1674,16 +1682,19 @@ function makeBattle(char){
     var pool = MJ.UPGRADES.filter(function(u){
       if (u.id === "heal")  return g.hearts < 3;
       if (u.id === "range") return g.wp.type !== "shot";
-      if (u.id === "speed") return cdNow() > 0.10 + 1e-6 && g.up.cdMul > 0.34;
+      if (u.id === "speed") return cdNow() > 0.06 + 1e-6 && g.up.cdMul > 0.34;
       if (u.id === "walk")  return g.up.walk < 2.0;
+      if (u.id === "shield") return !(g.shield > 0);
+      if (u.id === "push" || u.id === "ice") return g.up[u.id] < MJ.UPMAX;
+      if (u.id === "dbl")   return !(g.dblT > 0);
       return true;
     });
-    /* 공격력은 가끔만 나온다. 전에는 넷 중 셋을 뽑아 75%, 활·총은 늘 나왔다. 다른 카드가 2장이 안 되면 꼭 넣는다 */
-    var dmg = pool.shift(), withDmg = pool.length < 2 || Math.random() < MJ.DMGP, pick = [];   /* 맨 앞은 늘 공격력 */
-    while (pick.length < (withDmg ? 2 : 3) && pool.length){
-      pick.push(pool.splice(Math.floor(Math.random()*pool.length), 1)[0]);
+    var pick = [];                          /* 무게대로 서로 다른 3장 */
+    while (pick.length < 3 && pool.length){
+      var sum = 0, n; for (n=0;n<pool.length;n++) sum += pool[n].w;
+      var r = Math.random()*sum; for (n=0;n<pool.length-1 && (r -= pool[n].w) >= 0;n++);
+      pick.push(pool.splice(n, 1)[0]);
     }
-    if (withDmg) pick.splice(Math.floor(Math.random()*(pick.length+1)), 0, dmg);
     g.cards = pick; g.cursor = 0; g.curT = 0; g.choosing = true; g.chooseT = 0;
   }
   function applyUpgrade(u){
@@ -1692,6 +1703,9 @@ function makeBattle(char){
     if (u.id === "range") g.up.range += 18;
     if (u.id === "walk")  g.up.walk = Math.min(2.0, g.up.walk*1.18);
     if (u.id === "heal")  g.hearts = Math.min(3, g.hearts+1);
+    if (u.id === "shield") g.shield = (g.shield || 0) + 1;
+    if (u.id === "push" || u.id === "ice") g.up[u.id]++;
+    if (u.id === "dbl")   g.dblT = MJ.DBLT;
     g.choosing = false; g.lvFx = 1.1;
     g.addScore(200);
     if (g.pend > 0){ g.pend--; offerUpgrades(); }   /* 한 번에 두 레벨이 올랐으면 카드도 두 번 */
@@ -1733,10 +1747,24 @@ function makeBattle(char){
   }
 
   /* 피격 판정은 한 군데로 모은다 — 근접·화살·탄이 전부 이걸 쓴다 */
+  /* 밀치기·꽁꽁 — 맞은 자리 둘레의 졸개에게. 한 방에 잡는 무기도 이득을 보게 주변까지 건다. 우두머리에겐 안 통한다 */
+  function spread(x){
+    var ice = g.up.ice > 0 && !(g.iceT > 0), any = false;
+    if (!g.up.push && !ice) return;
+    for (var i=0;i<g.foes.length;i++){
+      var f = g.foes[i], d = Math.abs(f.x - x);
+      if (f.dead > 0 || f.ph < 2 || f.air > 0) continue;
+      if (g.up.push && d < MJ.PUSHR && !(f.pushT > g.time)){
+        f.pushT = g.time + MJ.PUSHCD; f.kb = MJ.PUSH[g.up.push]; f.kbd = f.x < g.px ? -1 : 1;
+      }
+      if (ice && d < MJ.ICER){ f.stun = Math.max(f.stun, MJ.ICET); f.ice = 1; any = true; g.burst(f.x, GY-22, "#CDEBFF", 5); }
+    }
+    if (any) g.iceT = MJ.ICE[g.up.ice];
+  }
   function damage(f, amt, x){
     f.hp -= amt; f.flash = 0.18;
-    if (f.hp > 1e-6){ g.burst(x, GY-20, "#FFFFFF", 5); return false; }
-    f.dead = 0.3;
+    if (f.hp > 1e-6){ g.burst(x, GY-20, "#FFFFFF", 5); spread(x); return false; }
+    f.dead = 0.3; spread(x);
     gainKill(f.x, Math.min(3, f.maxHp));   /* 무한 모드에서 체력이 늘어도 경험치는 그대로 */
     return true;
   }
@@ -1831,6 +1859,8 @@ function makeBattle(char){
       : clamp(g.killed / c.need, 0, 1);
     var live = g.banner <= 0.55;        /* 띠가 내려오는 동안에는 걷기만 한다 */
     if (!live && g.stageIdx === 0) return;
+    g.iceT = Math.max(0, g.iceT - dt); g.dblT = Math.max(0, g.dblT - dt);
+    g.unit = g.dblT > 0 ? 0.4 : 0.2;
 
     /* 파도 — 때가 되면 정원을 무시하고 한꺼번에 쏟아지고, 그 뒤엔 잠시 빈다.
        "쉬지 않고 많이"보다 "몰렸다 비었다"가 훨씬 읽기 쉽다. */
@@ -1946,7 +1976,10 @@ function makeBattle(char){
         continue;
       }
 
-      if (f.stun > 0){ f.stun -= dt; continue; }   /* 밀려난 직후엔 못 움직인다 */
+      if (f.kb > 0){                      /* 밀치기 — 순간 이동 대신 미끄러지듯 */
+        var km = Math.min(f.kb, 320*dt); f.kb -= km; f.x = clamp(f.x + f.kbd*km, -40, FW+40); continue;
+      }
+      if (f.stun > 0){ f.stun -= dt; if (f.stun <= 0) f.ice = 0; continue; }   /* 밀려난 직후엔 못 움직인다 */
 
       var toward = (g.px - f.x) > 0 ? 1 : -1;
       f.x += toward * f.v * dt;
@@ -2037,7 +2070,7 @@ function makeBattle(char){
       ctx.beginPath(); ctx.rect(-40,-80,80,80); ctx.clip();
       ctx.translate(0, (1-f.rise)*74);
     }
-    var bob = f.air>0 ? 0 : Math.abs(Math.sin(f.t*7))*3;
+    var bob = f.air>0 || f.ice ? 0 : Math.abs(Math.sin(f.t*7))*3;
     var lift = f.air>0 ? -Math.sin((1-f.air/f.airMax)*Math.PI)*74 : 0;
     ctx.translate(0, -bob + lift);
     var mk = f.gnd ? "m_sprout" : f.maxHp>=3 ? "m_frog" : f.maxHp===2 ? "m_bat" : "m_slime", bat = mk==="m_bat";
@@ -2055,6 +2088,12 @@ function makeBattle(char){
           ctx.fillStyle = h2 < f.hp ? "#FF6B6B" : "rgba(255,255,255,.25)";
           ctx.fillRect(-f.maxHp*6 + h2*12 + 1, hy, 10, 5);
         }
+      }
+      if (f.ice && !(f.dead > 0)){                 /* 얼음 덩어리 */
+        rr(ctx, -31, fy-fh-4, 62, fh+7, 12); ctx.fillStyle = "rgba(170,222,255,.5)"; ctx.fill();
+        ctx.strokeStyle = "#7DBDE8"; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-22, fy-fh+16); ctx.lineTo(-12, fy-fh+6); ctx.moveTo(-22, fy-fh+28); ctx.lineTo(-17, fy-fh+23); ctx.stroke();
       }
       ctx.restore(); return;
     }
@@ -2439,6 +2478,12 @@ function makeBattle(char){
         drawWeapon(ctx, g.face);
         if (g.wp.both) drawWeapon(ctx, -g.face);
         ctx.restore();
+        if (g.shield > 0){                         /* 보호막 */
+          ctx.save(); ctx.translate(xs[i], GY-27); circ(ctx, 0, 0, 44);
+          ctx.fillStyle = "rgba(150,215,255,.2)"; ctx.fill(); ctx.strokeStyle = "rgba(150,215,255,.95)"; ctx.lineWidth = 3; ctx.stroke();
+          ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.arc(0, 0, 34, 3.6, 4.4); ctx.stroke(); ctx.restore();
+        }
       }
     }
 
@@ -2466,6 +2511,11 @@ function makeBattle(char){
     g.drawFx(ctx); g.drawPops(ctx);
 
     drawPanel(ctx);
+
+    if (g.dblT > 0){                                /* 점수 2배 남은 시간 */
+      var di = gimg("u_dbl"); if (di) dBox(ctx, di, 32, 34-EXT, 36);
+      ctext(ctx, String(Math.ceil(g.dblT)), 66, 35-EXT, 24, "#FFD45E", OUT);
+    }
 
     /* 강화 선택 — 커서가 돌고, 클릭하면 그 카드로 결정된다 */
     if (g.choosing){

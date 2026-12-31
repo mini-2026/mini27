@@ -161,7 +161,7 @@ var P={
 };
 /* 강화 카드: 초보는 아무거나, 나머지는 하트 → 공격력·속도 순 */
 function card(g,sk){
-  var v={dmg:g.wp.id==="dagger"?6:4,speed:4.5,range:3,walk:1,heal:g.hearts<2?9:5}, b=0;
+  var v={dmg:g.wp.id==="dagger"?6:4,speed:4.5,range:3,walk:1,heal:g.hearts<2?9:5,shield:g.hearts<2?8:4.4,push:3.2,ice:3.8,dbl:2.5}, b=0;
   if (sk==="low"||sk==="rand") b=Math.floor(br()*g.cards.length);
   else g.cards.forEach(function(c,i){ if (v[c.id]>v[g.cards[b].id]) b=i; });
   g.cursor=b; g.tap();
