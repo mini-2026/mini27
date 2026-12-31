@@ -2359,7 +2359,7 @@ function drawChar(ctx, c, cos, o){
 
   if (o.shadow !== false){
     ctx.fillStyle = "rgba(58,46,40,.18)";
-    ctx.fillRect(-8*U, 20.5, 16*U, U*1.8);
+    ctx.beginPath(); ctx.ellipse(0, 20.5 + U*0.9, 9*U, U*1.2, 0, 0, 6.2832); ctx.fill();
   }
   ctx.translate(Math.round((o.tilt||0)*2.2), -Math.round((o.bob||0)*3));
 
