@@ -53,7 +53,7 @@ var S = {
   best:{ dalyeo:0, neomeo:0, meogeo:0, mujjil:0 },
   looks:[null,null,null],          /* 저장한 코디 3개 */
   day:{ d:0, sc:0 }, relay:0, top:{}, week:{ w:0, items:[] },   /* 오늘의 도전 · 이어달리기 최고 · 가 본 단계 · 주간 미션 */
-  mv:3, m0:{}, fm:{}, g0:false,   /* fm: 친구별 메달판 { 친구: { 게임: 1~3 } } · 메달 기준 버전 · 달려달려 옛 기준(120,000점) 금메달 */
+  mv:4, m0:{}, fm:{}, g0:false,   /* fm: 친구별 메달판 { 친구: { 게임: 1~3 } } · 메달 기준 버전 · 달려달려 옛 기준(120,000점) 금메달 */
   missions:{ date:"", day:0, items:[] },
   stats:{ plays:0, bestCombo:0, coinsTotal:0, bestFloors:0 },
   set:{ bgm:70, mute:false },
@@ -90,13 +90,14 @@ function cleanCos(o){
   for (k in out) if (own(o, k) && typeof o[k] === "string" && costumeOk(k, o[k])) out[k] = o[k];
   return out;
 }
+var MJ_UNIT = 5;
 var MEDAL_V2 = { mujjil:[100000,350000,500000], neomeo:[3000,10000,12000], dalyeo:[6000,30000,250000] };   /* 1.0.23 전 메달 기준 */
 var MEDAL_V1 = { mujjil:[30000,200000,500000], meogeo:[8000,20000,40000] };   /* 12/27 전 메달 기준 */
 /* 저장본 o를 검증해 새 상태를 만든다. 모르는 키·틀린 형식은 기본값으로 */
 function sanitize(o){
   var d = {
     v:3, coins:1500, gems:0, owned:{ dog:true }, active:"dog", cos:{}, bought:{}, lv:{}, ach:{},
-    best:{}, looks:[null,null,null], day:{ d:0, sc:0 }, relay:0, top:{}, week:{ w:0, items:[] }, mv:3, m0:{}, fm:{}, g0:false, missions:{ date:"", day:0, items:[] },
+    best:{}, looks:[null,null,null], day:{ d:0, sc:0 }, relay:0, top:{}, week:{ w:0, items:[] }, mv:4, m0:{}, fm:{}, g0:false, missions:{ date:"", day:0, items:[] },
     stats:{ plays:0, bestCombo:0, coinsTotal:0, bestFloors:0 },
     seen:{}, set:{ bgm:70, mute:false }, admin:{ on:false, stage:0, god:false }
   };
@@ -129,9 +130,11 @@ function sanitize(o){
   /* 메달 기준을 바꾸기 전(mv 2 미만) 기록은 옛 기준으로 딴 메달을 남겨 둔다 */
   Games.list.forEach(function(g){
     var mk = g.key, got = function(T){ return own(T, mk) ? T[mk].filter(function(p){ return d.best[mk] >= p; }).length : 0; };
-    var n = (o.mv === 2 || o.mv === 3) ? (isObj(o.m0) && own(o.m0, mk) ? Math.floor(num(o.m0[mk], 0, 3, 0)) : 0) : got(MEDAL_V1);
-    d.m0[mk] = o.mv === 3 ? n : Math.max(n, got(MEDAL_V2));
+    var n = (o.mv === 2 || o.mv === 3 || o.mv === 4) ? (isObj(o.m0) && own(o.m0, mk) ? Math.floor(num(o.m0[mk], 0, 3, 0)) : 0) : got(MEDAL_V1);
+    d.m0[mk] = o.mv === 3 || o.mv === 4 ? n : Math.max(n, got(MEDAL_V2));
   });
+  /* 무찔무찔 점수 단위를 1/5로 줄임(mv 4) — 옛 기록은 한 번만 새 단위로 옮긴다. 메달 기준·코인도 1/5이라 그대로 유지 */
+  if (o.mv !== 4) d.best.mujjil = Math.floor(d.best.mujjil / MJ_UNIT);
   if (Array.isArray(o.looks)) d.looks = [0,1,2].map(function(i){ return isObj(o.looks[i]) ? cleanCos(o.looks[i]) : null; });
   if (isObj(o.day)) d.day = { d:Math.floor(num(o.day.d, 0, 99991231, 0)), sc:Math.floor(num(o.day.sc, 0, MAXN, 0)) };
   if (own(o,"relay")) d.relay = Math.floor(num(o.relay, 0, MAXN, 0));
@@ -1690,10 +1693,10 @@ function drawFever(){
 }
 
 /* 게임마다 코인 기준 점수(테스트 12/17: 무찔무찔만 코인이 많이 쌓여 맞춤) */
-var COIN_DIV = { mujjil:75, meogeo:38, neomeo:45, dalyeo:52 };   /* 1분에 버는 코인이 게임끼리 비슷하게 */
+var COIN_DIV = { mujjil:15, meogeo:38, neomeo:45, dalyeo:52 };   /* 1분에 버는 코인이 게임끼리 비슷하게 */
 /* 게임별 메달 기준 점수 [동, 은, 금] — 봇 측정(12/23): 동은 초보 중간, 은은 보통 중간, 금은 잘하는 봇 중간쯤.
    폴짝폴짝은 12/24 다시 재서 은·금을 낮춤 */
-var MEDAL = { mujjil:[100000,300000,400000], meogeo:[8000,20000,60000], neomeo:[8000,17000,28000], dalyeo:[6000,42000,250000] };
+var MEDAL = { mujjil:[20000,60000,80000], meogeo:[8000,20000,60000], neomeo:[8000,17000,28000], dalyeo:[6000,42000,250000] };
 var MEDAL_NM = ["", "동", "은", "금"];
 function medalOf(k){ if (k === "dalyeo" && S.g0) return 3;   /* 기준을 올리기 전에 딴 금메달은 그대로 */
   var b = S.best[k] || 0, n = 0; while (n < 3 && b >= MEDAL[k][n]) n++; return Math.max(n, S.m0[k] || 0); }
@@ -1743,7 +1746,7 @@ function runOf(g){
   var rl = g.mode === "relay" && RL;
   if (rl && g === G) relayAdd();
   var score = Math.min(MAXN, Math.max(0, Math.floor(rl ? RL.score : g.score) || 0));
-  return { key:g.key, mode:g.mode || "", endless:!rl && !!g.endless, char:g.char.id, score:score, base:rl ? (RL.cap ? Math.min(score, RL.cap) : score) : g.endless ? Math.min(score, Math.floor(g.coinScore) || 0) : score, combo:g.bestCombo, stars:g.stars, fever:g.feverN || 0, stage:g.stageIdx+1 };
+  return { u:2, key:g.key, mode:g.mode || "", endless:!rl && !!g.endless, char:g.char.id, score:score, base:rl ? (RL.cap ? Math.min(score, RL.cap) : score) : g.endless ? Math.min(score, Math.floor(g.coinScore) || 0) : score, combo:g.bestCombo, stars:g.stars, fever:g.feverN || 0, stage:g.stageIdx+1 };
 }
 function saveRun(){ runAt = 0; if (G && !G.over && !wiped && G.mode !== "practice" && G.mode !== "duel" && (G.score >= 1 || RL)) try{ localStorage.setItem("mgh_run", JSON.stringify(runOf(G))); }catch(e){} }
 function clearRun(){ runAt = 0; try{ localStorage.removeItem("mgh_run"); }catch(e){} }
@@ -1756,9 +1759,11 @@ function settleRun(){
   var mode = o.mode || "";
   if (!Chars.CHARS.some(function(c){ return c.id === o.char; }) || !(own(S.owned, o.char) && S.owned[o.char] === true || mode === "daily" && S.day.d)) return;
   var score = Math.floor(num(o.score, 0, MAXN, 0));
+  var old = o.u !== 2 && o.key === "mujjil" && mode !== "relay" ? MJ_UNIT : 1, base = Math.min(score, Math.floor(num(o.base, 0, MAXN, 0)));   /* 점수 단위를 줄이기 전에 하던 판 */
+  score = Math.floor(score / old); base = Math.floor(base / old);
   if (score < 1) return;
   toastBag = [];                         /* 업적·미션 알림은 아래 한 줄로 모은다 */
-  var r = settle({ key:o.key, mode:mode, endless:o.endless === true, char:o.char, score:score, base:Math.min(score, Math.floor(num(o.base, 0, MAXN, 0))),
+  var r = settle({ key:o.key, mode:mode, endless:o.endless === true, char:o.char, score:score, base:base,
     combo:Math.floor(num(o.combo, 0, 1e5, 0)), stars:Math.floor(num(o.stars, 0, 1e5, 0)), fever:Math.floor(num(o.fever, 0, 1000, 0)), stage:Math.floor(num(o.stage, 1, 1000, 1)) });
   toastBag = null;
   toast("지난 판 보상을 받았어요 · 코인 +" + r.coins.toLocaleString() + (r.gems ? " · 보석 +" + r.gems.toLocaleString() : ""), true);
