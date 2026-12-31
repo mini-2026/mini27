@@ -479,7 +479,7 @@ function toast(msg, urgent){
 
 function starsHTML(n){
   var s = "";
-  for (var i=0;i<5;i++) s += '<img class="star" src="img/ui_star'+(i<n?'':'0')+'.png" alt="" aria-hidden="true">';
+  for (var i=0;i<5;i++) s += '<img class="star" src="img/ui_star'+(i<n?'':'0')+'.webp" alt="" aria-hidden="true">';
   return s;
 }
 
@@ -616,7 +616,7 @@ function renderPick(){
   Games.list.forEach(function(gm, i){
     var b = document.createElement("button");
     b.className = "gameCard";
-    setHTML(b, '<div class="no" style="background:'+gm.color+'"><img src="img/g_'+gm.key+'.png" alt="" aria-hidden="true"></div>' +
+    setHTML(b, '<div class="no" style="background:'+gm.color+'"><img src="img/g_'+gm.key+'.webp" alt="" aria-hidden="true"></div>' +
       '<div class="gm"><strong></strong><span></span>' +
         '<div class="meta2"><span class="diff">'+starsHTML(gm.diff).replace(/star"/g,'star" style="width:12px;height:12px"')+'</span>' +
         '<span class="rw"><i class="ic coin"></i>'+coinDiv(gm.key)+'점마다 코인 1개</span></div></div>' +
@@ -658,7 +658,7 @@ function openDaily(){
   });
 }
 var UIMG = {};                   /* 캔버스에 그리는 게임 아이콘·메달. 미리 불러 둔다 */
-["g_mujjil","g_meogeo","g_neomeo","g_dalyeo","md_1","md_2","md_3"].forEach(function(k){ var i = new Image(); i.src = "img/" + k + ".png"; UIMG[k] = i; });
+["g_mujjil","g_meogeo","g_neomeo","g_dalyeo","md_1","md_2","md_3"].forEach(function(k){ var i = new Image(); i.src = "img/" + k + ".webp"; UIMG[k] = i; });
 function uimg(k){ var i = UIMG[k]; return i && i.complete && i.naturalWidth ? i : null; }
 /* 이어달리기 — 게임마다 점수 크기가 달라서 코인 기준으로 맞춘 점수를 쓴다 */
 var LEG = 35, RL = null, RL_DIV = 45;
@@ -696,7 +696,7 @@ function openDuel(){
   var bx = $("#modalPic"); bx.hidden = false; setHTML(bx, '<div class="duPick"></div>');
   Games.list.forEach(function(g){
     var b = document.createElement("button");
-    setHTML(b, '<img src="img/g_' + g.key + '.png" alt="" aria-hidden="true"><b></b>'); b.querySelector("b").textContent = g.name;
+    setHTML(b, '<img src="img/g_' + g.key + '.webp" alt="" aria-hidden="true"><b></b>'); b.querySelector("b").textContent = g.name;
     b.addEventListener("click", function(){ if (askDone) askDone(false); DU = { win:[0,0] }; duelGo(g.key); });
     bx.firstChild.appendChild(b);
   });
@@ -1126,7 +1126,7 @@ function renderShop(){
   var host = $("#shopGrid"); setHTML(host, "");
   var g = document.createElement("button");
   g.className = "shopRow";
-  setHTML(g, '<img class="shopIco" src="img/gc_close.png" alt="" aria-hidden="true">' +
+  setHTML(g, '<img class="shopIco" src="img/gc_close.webp" alt="" aria-hidden="true">' +
     '<div class="sm"><strong>캐릭터 뽑기</strong><span>12간지 친구를 뽑아요 · 중복은 보석 +5</span></div>' +
     '<div class="price"><i class="ic coin"></i>500</div>');
   g.addEventListener("click", function(){ go("gacha"); });
@@ -1261,7 +1261,7 @@ function renderMissions(){
       var pct = Math.round(Math.min(1, m.prog/m.target)*100);
       var el = document.createElement("div");
       el.className = "mission" + (m.done ? " done" : "");
-      setHTML(el, '<div class="mbadge'+(m.done?" ok":"")+'"><img src="img/ui_mis.png" alt="" aria-hidden="true"></div>' +
+      setHTML(el, '<div class="mbadge'+(m.done?" ok":"")+'"><img src="img/ui_mis.webp" alt="" aria-hidden="true"></div>' +
         '<div class="mi"><div class="mt"></div><div class="mbar"><i style="width:'+pct+'%"></i></div>' +
         '<div class="mp">'+Math.min(m.prog,m.target).toLocaleString()+' / '+m.target.toLocaleString()+'</div></div>' +
         '<div class="reward">'+(m.done?"완료":'<i class="ic '+(wk?"gem":"coin")+'"></i>+'+m.reward)+'</div>');
@@ -1275,7 +1275,7 @@ function renderMissions(){
       var all = k === g.s.length, x = g.s[all ? k-1 : k], v = Math.min(g.val(), x[1]);
       var el = document.createElement("div");
       el.className = "mission" + (all ? " done" : "") + (k ? " some" : "");
-      setHTML(el, '<div class="mbadge"><img src="img/md_1.png" alt="" aria-hidden="true"></div>' +
+      setHTML(el, '<div class="mbadge"><img src="img/md_1.webp" alt="" aria-hidden="true"></div>' +
         '<div class="mi"><div class="mt"></div><div class="mbar"><i style="width:'+Math.round((all ? 1 : v/x[1])*100)+'%"></i></div><div class="mp"></div></div>' +
         '<div class="reward">'+(all?"모두 달성":'<i class="ic gem"></i>+'+x[2])+'</div>');
       el.querySelector(".mt").textContent = g.t + (g.s.length > 1 ? " " + (all ? k : k+1) + "/" + g.s.length : "");
@@ -1297,7 +1297,7 @@ function myBest(tab){
 var rankTab = "best";
 function renderBoard(){
   var host = $("#rankList"); setHTML(host, '<div class="board"><div class="bdRow bdHead"><span></span>' +
-    Games.list.map(function(g){ return '<span><img src="img/g_' + g.key + '.png" alt="' + g.name + '"></span>'; }).join("") + '</div></div>');
+    Games.list.map(function(g){ return '<span><img src="img/g_' + g.key + '.webp" alt="' + g.name + '"></span>'; }).join("") + '</div></div>');
   var bd = host.firstChild;
   Chars.CHARS.slice().sort(function(a,b){ return !!S.owned[b.id] - !!S.owned[a.id]; }).forEach(function(c){
     var have = !!S.owned[c.id], f = S.fm[c.id] || {}, el = document.createElement("div");
@@ -1358,7 +1358,7 @@ function renderGuide(){
         '<ol class="gSteps"></ol>' +
         '<p class="gTip"></p>' +
       '</div>');
-    setHTML(card.querySelector(".gDot"), '<img src="img/g_'+gm.key+'.png" alt="" aria-hidden="true">');
+    setHTML(card.querySelector(".gDot"), '<img src="img/g_'+gm.key+'.webp" alt="" aria-hidden="true">');
     card.querySelector(".gName").textContent = gm.name;
     card.querySelector(".gClick").textContent = gd.click || gm.hint;
     card.querySelector(".gGoal").textContent = gd.goal || gm.desc;
@@ -1526,7 +1526,7 @@ var paused = false;
 function setPause(v){
   paused = v;
   var pb = $("#btnPause"); pb.setAttribute("aria-label", v ? "계속하기" : "일시정지");
-  var pi = pb.querySelector("img"); if (pi) pi.src = v ? "img/ui_play.png" : "img/ui_pause.png"; else pb.textContent = v ? "이어서 하기" : "일시정지";
+  var pi = pb.querySelector("img"); if (pi) pi.src = v ? "img/ui_play.webp" : "img/ui_pause.webp"; else pb.textContent = v ? "이어서 하기" : "일시정지";
   $("#pauseMenu").hidden = !v;
   if (v && G && cur === "game") render();   /* 멈춘 동안은 다시 그리지 않으니(배터리) 여기서 한 번 그려 둔다 */
   $("#howto").hidden = v || !(howT > 0);   /* 멈춘 동안 첫 판 안내가 버튼 뒤로 비치지 않게 */
@@ -1697,7 +1697,7 @@ var MEDAL = { mujjil:[100000,300000,400000], meogeo:[8000,20000,60000], neomeo:[
 var MEDAL_NM = ["", "동", "은", "금"];
 function medalOf(k){ if (k === "dalyeo" && S.g0) return 3;   /* 기준을 올리기 전에 딴 금메달은 그대로 */
   var b = S.best[k] || 0, n = 0; while (n < 3 && b >= MEDAL[k][n]) n++; return Math.max(n, S.m0[k] || 0); }
-function medalImg(n){ return n ? '<img class="medal" src="img/md_' + (4-n) + '.png" alt="' + MEDAL_NM[n] + '메달">' : ""; }
+function medalImg(n){ return n ? '<img class="medal" src="img/md_' + (4-n) + '.webp" alt="' + MEDAL_NM[n] + '메달">' : ""; }
 function coinDiv(k){ return Object.prototype.hasOwnProperty.call(COIN_DIV,k) ? COIN_DIV[k] : 25; }
 var DAY_COIN = 300, DAY_GEM = 3;   /* 오늘의 도전을 끝내면 더 받는 보상 */
 /* 판 하나의 보상·기록을 저장본에 더한다. 끝난 판(finish)과 중간에 꺼진 판(settleRun)이 같이 쓴다 */

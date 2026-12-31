@@ -724,9 +724,9 @@ body[data-screen="result"] .toast{top:calc(80px + env(safe-area-inset-top,0px));
 .menu .big.primary .mni{ width:30px; height:30px; fill:#fff }
 
 /* ══ 도트 아이콘 (그림 파일) ══ */
-.ic.coin{ background-image:url("img/ui_coin.png") !important }
-.ic.gem{ background-image:url("img/ui_gem.png") !important }
-.ic.gear{ background-image:url("img/ui_gear.png") !important }
+.ic.coin{ background-image:url("img/ui_coin.webp") !important }
+.ic.gem{ background-image:url("img/ui_gem.webp") !important }
+.ic.gear{ background-image:url("img/ui_gear.webp") !important }
 .ic, img.nvi, img.mni, img.star{ image-rendering:pixelated }
 .ic.coin, .ic.gem, .ic.gear{ background-size:contain !important; background-position:center !important; background-repeat:no-repeat !important; background-color:transparent !important }
 img.star{ object-fit:contain }
@@ -960,7 +960,7 @@ body:has(#nav[hidden]) #ver,body[data-screen="game"] #ver,body[data-screen="resu
 .mission .mbadge img{width:32px;height:32px;object-fit:contain}
 .mission .mbadge img{filter:grayscale(1);opacity:.5}
 .mission.done .mbadge img{filter:none;opacity:1}
-.rw2 .exp{border:0 !important;border-radius:0 !important;background:url("img/ui_exp.png") center/contain no-repeat !important}
+.rw2 .exp{border:0 !important;border-radius:0 !important;background:url("img/ui_exp.webp") center/contain no-repeat !important}
 .shopRow .shopIco{width:50px;height:50px;object-fit:contain;flex:none}
 .guideCard .gDot{width:30px !important;height:30px !important;background:transparent !important;border:0 !important;border-radius:0 !important;flex:none;display:inline-flex;align-items:center;justify-content:center}
 .guideCard .gDot img{width:30px;height:30px;object-fit:contain}

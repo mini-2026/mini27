@@ -2322,11 +2322,11 @@ var SPR = {}, SPR_LEFT = 0;
 (function(){
   if (typeof Image === "undefined") return;
   var L = ["rat","ox","tiger","rabbit","dragon","snake","horse","sheep","monkey","chicken","dog","pig"]
-    .map(function(k){ return [k, "img/c_"+k+".png"]; })
-    .concat([["dog_walk","img/d_walk.png"],["dog_jump","img/d_jump.png"],["dog_hit","img/d_hit.png"]])
+    .map(function(k){ return [k, "img/c_"+k+".webp"]; })
+    .concat([["dog_walk","img/d_walk.webp"],["dog_jump","img/d_jump.webp"],["dog_hit","img/d_hit.webp"]])
     .concat(["rat","ox","tiger","rabbit","dragon","snake","horse","sheep","monkey","chicken","pig"].reduce(function(a,k){
-      ["walk","jump","hit"].forEach(function(p){ a.push([k+"_"+p, "img/a_"+k+"_"+p+".png"]); }); return a; }, []));
-  Object.keys(CSB).forEach(function(s){ Object.keys(CSB[s]).forEach(function(id){ L.push(["cs_"+s+"_"+id, "img/cs_"+s+"_"+id+".png"]); }); });
+      ["walk","jump","hit"].forEach(function(p){ a.push([k+"_"+p, "img/a_"+k+"_"+p+".webp"]); }); return a; }, []));
+  Object.keys(CSB).forEach(function(s){ Object.keys(CSB[s]).forEach(function(id){ L.push(["cs_"+s+"_"+id, "img/cs_"+s+"_"+id+".webp"]); }); });
   COSTUMES.bg.forEach(function(b){ if (b.id !== "none") L.push(["cs_bg_"+b.id, "img/cs_bg_"+b.id+".webp"]); });
   SPR_LEFT = L.length;
   L.forEach(function(p){
