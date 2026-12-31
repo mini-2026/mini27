@@ -794,7 +794,7 @@ function drawCard(cb){
   function paint(ok){
     x.fillStyle = "#fff8ec"; x.fillRect(0,0,W,H);
     x.save(); U.rr(x, 40, 40, W-80, 800, 56); x.clip(); x.fillStyle = "#bfe6f2"; x.fillRect(40,40,W-80,800);
-    if (ok){ var k = Math.max((W-80)/bg.naturalWidth, 800/bg.naturalHeight), w = bg.naturalWidth*k, h = bg.naturalHeight*k; x.drawImage(bg, W/2-w/2, 440-h/2, w, h); }
+    if (ok){ var k = Math.max((W-80)/bg.naturalWidth, 800/bg.naturalHeight), w = bg.naturalWidth*k, h = bg.naturalHeight*k; x.drawImage(bg, W/2-w/2, 840-h, w, h); }
     x.restore();
     x.lineWidth = o.frame ? 18 : 10; x.strokeStyle = o.frame === "gold" ? "#E8A200" : o.frame === "silver" ? "#9FB0C2" : OUT; U.rr(x, 40, 40, W-80, 800, 56); x.stroke();
     t("미니27", 130, 84, "#fff", 18); t(o.title, 225, 52, "#ffd45e", 13);
