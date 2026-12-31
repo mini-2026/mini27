@@ -323,7 +323,7 @@ function Base(char){
 }
 Base.prototype.addScore = function(v){
   var e = this.ab && this.ab.early;                    /* 캐릭터 능력: 3단계까지 점수를 더 */
-  this.score += v * this.mult * (e && this.stageIdx < 3 ? e : 1);
+  this.score += v * (this.unit || 1) * this.mult * (e && this.stageIdx < 3 ? e : 1);
 };
 Base.prototype.burst = function(x,y,c,n){
   for (var i=0;i<(n||9);i++){
@@ -1625,6 +1625,7 @@ function makeBattle(char){
   var g = new Base(char);
   var GY = MJ.GY;
   g.key = MJ.key; g.name = MJ.name;
+  g.unit = 0.2;   /* 콤보로 점수가 크게 붙는 게임이라 다른 게임과 단위를 맞춘다. 바꾸면 app.js의 MEDAL·COIN_DIV도 같이 */
   g.px = FW/2; g.face = 1; g.cd = 0; g.swing = 0; g.walkT = 0;
   g.foes = []; g.shots = []; g.spawnT = 0; g.killed = 0;
   g.lv = 1; g.exp = 0; g.need = 4; g.comboT = 0;
@@ -1722,7 +1723,7 @@ function makeBattle(char){
     if (g.combo > g.bestCombo) g.bestCombo = g.combo;
     g.killed++; g.stars++;
     var gain = 110 + (Math.min(g.combo,30)-1)*30;
-    g.addScore(gain);
+    g.addScore(gain); gain *= g.unit;
     g.burst(x, GY-18, "#FFD45E", 11);
     g.pop(x, GY-58, "+"+Math.round(gain*g.mult), "#FFD45E");
     g.exp += 1 + hp;
