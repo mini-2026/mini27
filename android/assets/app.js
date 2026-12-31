@@ -789,8 +789,8 @@ function drawCard(cb){
   bg.onload = function(){ paint(true); }; bg.onerror = function(){ paint(false); };
   bg.src = "img/bg_meadow.webp";
   function t(s, y, size, fill, line){
-    x.font = "bold " + size + 'px NotoKR,system-ui,sans-serif'; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round";
-    while (x.measureText(s).width > W-150 && size > 24){ size -= 4; x.font = "bold " + size + 'px NotoKR,system-ui,sans-serif'; }
+    x.font = "bold " + size + 'px NotoKR,GameSym,GameEmoji,system-ui,sans-serif'; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round";
+    while (x.measureText(s).width > W-150 && size > 24){ size -= 4; x.font = "bold " + size + 'px NotoKR,GameSym,GameEmoji,system-ui,sans-serif'; }
     if (line){ x.lineWidth = line; x.strokeStyle = OUT; x.strokeText(s, W/2, y); }
     x.fillStyle = fill; x.fillText(s, W/2, y);
   }
@@ -1896,7 +1896,7 @@ function drawHUD(){
   }
   U.rr(ctx,296,12,170,36,15); U.fs(ctx,null,OUT,3);
   var stm = U.img("ui_star"); if (stm) U.dBox(ctx, stm, 318, 30, 26); else { U.starPath(ctx,318,30,11); U.fs(ctx,"#ffd45e",OUT,2.4); }
-  ctx.font='23px NotoKR,system-ui,sans-serif';
+  ctx.font='23px NotoKR,GameSym,GameEmoji,system-ui,sans-serif';
   ctx.textAlign="right"; ctx.textBaseline="middle"; ctx.fillStyle=OUT;
   ctx.fillText(now.toLocaleString(), 456, 30);
 
@@ -1927,7 +1927,7 @@ function drawHUD(){
     ctx.save();
     ctx.translate(LW - 20, FY + 42);
     ctx.scale(sc, sc);
-    ctx.font = '34px NotoKR,system-ui,sans-serif';
+    ctx.font = '34px NotoKR,GameSym,GameEmoji,system-ui,sans-serif';
     ctx.textAlign = "right"; ctx.textBaseline = "middle";
 
     ctx.globalAlpha = 0.22; ctx.fillStyle = "#000";
@@ -1953,7 +1953,7 @@ function drawHUD(){
   }
   if (bonusT > 0){                                  /* 10콤보마다 보너스 점수 */
     ctx.save(); ctx.globalAlpha = Math.min(1, bonusT * 2.5);
-    ctx.font = '24px NotoKR,system-ui,sans-serif'; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.font = '24px NotoKR,GameSym,GameEmoji,system-ui,sans-serif'; ctx.textAlign = "right"; ctx.textBaseline = "middle";
     ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = OUT;
     var by = FY + 84 - (1.4 - bonusT) * 14;
     ctx.strokeText(bonusTxt, LW - 20, by); ctx.fillStyle = "#fff"; ctx.fillText(bonusTxt, LW - 20, by);
