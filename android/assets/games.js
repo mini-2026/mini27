@@ -1011,15 +1011,16 @@ function makeNeomeo(char){
     }
   };
 
-  var NNS = { run:["o_chick",38], hop:["o_squirrel",36], spike:["o_thorn",40], step:["o_step",30] };
+  /* 그림 높이 — 판정(NN.KIND)은 그대로라 난이도는 안 바뀐다 */
+  var NNS = { run:["o_chick",54], hop:["o_squirrel",52], spike:["o_thorn",50], step:["o_step",30] };
   function drawFoe(ctx,f){
     var ns = NNS[f.k], nim = ns && gimg(ns[0]);
     if (nim && f.k==="step"){ ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(nim, -40, -43, 80, 45); ctx.restore(); return; }
     if (nim){ dFoot(ctx, nim, 0, 2, ns[1], f.k==="run"||f.k==="hop"); return; }
     if (f.k==="wall" && gimg("o_fence")){ var fi = gimg("o_fence"); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(fi, -21, -f.h, 42, f.h+2); ctx.restore(); return; }
     if (f.k==="mole" && gimg("o_mole") && f.h/NN.MOLE.H > 0.02){
-      ctx.save(); ctx.beginPath(); ctx.rect(-30,-80,60,80); ctx.clip();
-      dFoot(ctx, gimg("o_mole"), 0, 8 + (1 - f.h/NN.MOLE.H)*44, 44, false); ctx.restore(); return;
+      ctx.save(); ctx.beginPath(); ctx.rect(-42,-90,84,90); ctx.clip();
+      dFoot(ctx, gimg("o_mole"), 0, 8 + (1 - f.h/NN.MOLE.H)*58, 58, false); ctx.restore(); return;
     }
     if (f.k==="run"){
       ctx.beginPath(); ctx.ellipse(0,0,15,4.5,0,0,6.2832); ctx.fillStyle="rgba(74,58,46,.16)"; ctx.fill();
