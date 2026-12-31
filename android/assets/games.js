@@ -14,7 +14,7 @@ var VH = 680, EXT = VH - FH;
 var OUT = "#4a3a2e";
 var GIMG = {};
 (function(){ if (typeof Image === "undefined") return;
-  ["cookie","f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_slime","m_bat","m_sprout","m_frog","m_boss","m_boss_wind","m_boss_swing","m_boss_hit","m_slime_moon","m_sprout_cave","m_bat_lava","m_sprout_lava","m_slime_snow","m_bat_snow","m_sprout_snow","m_bat_abyss","m_sprout_abyss","m_frog_abyss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","t_tree","t_pine","t_cactus"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".webp"; GIMG[k] = i; });
+  ["f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_boss","m_boss_wind","m_boss_swing","m_boss_hit","m_slime_moon","m_sprout_cave","m_bat_lava","m_sprout_lava","m_slime_snow","m_bat_snow","m_sprout_snow","m_bat_abyss","m_sprout_abyss","m_frog_abyss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","t_tree","t_pine","t_cactus"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".webp"; GIMG[k] = i; });
   ["snow","night","desert","meadow","space"].forEach(function(k){ ["fl_","wl_"].forEach(function(p){ var i = new Image(); i.src = "img/"+p+k+".webp"; GIMG[p+k] = i; }); });
   ["meadow","desert","snow","night","lava","space","bush"].forEach(function(k){ var i = new Image(); i.src = "img/gr_"+k+".webp"; GIMG["gr_"+k] = i; });
   ["meadow","sky","dusk","space","night","snow","desert","mint","cave","lava","gold","abyss"].forEach(function(k){ var i = new Image(); i.src = "img/bg_"+k+".webp"; GIMG["bg_"+k] = i; }); })();
@@ -601,15 +601,6 @@ function makeDalyeo(char){
     if (wi){
       ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); if (seed % 2) ctx.scale(-1, 1);
       ctx.drawImage(wi, -r*1.2, -r*1.2, r*2.4, r*2.4); ctx.restore(); return;
-    }
-    var ci = gimg("cookie");
-    if (ci){
-      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(ci, x-r*1.1, y-r*1.1, r*2.2, r*2.2);
-      if (pal){                                  /* 단계 색을 한 겹 — 트랙과 벽이 섞이지 않게 */
-        ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = .55;
-        circ(ctx, x, y, r*.98); ctx.fillStyle = pal[seed % pal.length]; ctx.fill();
-      }
-      ctx.restore(); return;
     }
     var cols = pal || ["#FFE2A8","#FFC9A0","#FFF1D2"];
     circ(ctx,x,y,r); fs(ctx, cols[seed % cols.length], OUT, 3);
@@ -1565,10 +1556,9 @@ var MJ = {
   GY:330, PAD:46, WALK:118,
   /* 무한 모드에서 단계마다 적 체력이 느는 양. 강화는 판 내내 쌓이는데 적 체력이 그대로라
      보통 실력이면 17분씩 안 끝났다(봇 측정 12/24) */
-  HPUP:1.2,
+  HPUP:1.0,
   /* 몬스터 그림 높이. 판정(몸 24 · 화살 18)은 그대로라 난이도는 안 바뀐다 */
-  FOE:{ m_slime:44, m_bat:54, m_frog:54, m_sprout:64,
-        /* 맵별 몬스터 — 이름은 m_종류_배경. 그림이 없는 조합은 기본 그림이 나온다 */
+  FOE:{ /* 이름은 m_종류_배경. 단계의 hp·from을 바꾸면 새 조합의 그림도 있어야 한다 */
         m_slime_moon:51, m_slime_snow:49, m_bat_lava:58, m_bat_snow:58, m_bat_abyss:58,
         m_sprout_cave:66, m_sprout_lava:70, m_sprout_snow:66, m_sprout_abyss:70, m_frog_abyss:63 }, BOSS:120,
   PANEL:388,                       /* 이 아래는 무기 정보판 — 세상이 아니라 UI다 */
@@ -1579,16 +1569,18 @@ var MJ = {
      사거리가 길거나 양쪽을 치는 무기는 초당 피해를 낮추고,
      바짝 붙어야 하는 무기는 높인다. 보스(44) 기준 예상 격파 시간을 같이 적어 둔다.
      난이도(lv)는 '이 무기로 플레이하기가 얼마나 까다로운가'다 — 세기가 아니다. */
+  /* up = 공격력 카드 한 장에 오르는 양. 모두 +1이면 단검은 2배, 대검은 1.25배라 카드 하나가 정답이 됐다(봇 측정 12/31).
+     공격 속도 카드만 고를 때와 비슷하게 맞춘 값 */
   WEAPONS:[
-    { id:"sword", n:"대검", type:"melee", dmg:4, cd:0.86, range:96,  lv:2,
+    { id:"sword", n:"대검", type:"melee", dmg:4, up:0.8, cd:0.86, range:96,  lv:2,
       col:"#DDE3EC", acc:"#C97C33", d:"느리지만 한 방이 가장 커요" },        /* 4.65/s · 보스 9.5초 */
-    { id:"dagger",n:"단검", type:"melee", dmg:1, cd:0.18, range:54,  lv:3,
+    { id:"dagger",n:"단검", type:"melee", dmg:1, up:0.9, cd:0.18, range:54,  lv:3,
       col:"#F2F5FA", acc:"#7FE0D0", d:"짧아요. 붙어야 하지만 가장 빨라요" },   /* 5.56/s · 보스 7.9초 */
-    { id:"bow",   n:"활",   type:"shot",  dmg:3, cd:1.30, range:FW, sv:380, pierce:true, lv:1,
+    { id:"bow",   n:"활",   type:"shot",  dmg:3, up:0.8, cd:1.30, range:FW, sv:380, pierce:true, lv:1,
       col:"#C9A227", acc:"#8A5E3C", d:"화살이 줄줄이 꿰뚫어요. 떼에 강해요" }, /* 2.86/s · 보스는 제일 느리지만 떼는 제일 빠르다 (0.80초일 때 봇 점수가 다른 무기의 2배라 늦춤) */
-    { id:"gun",   n:"총",   type:"shot",  dmg:2, cd:0.45, range:FW, sv:660, lv:1,
+    { id:"gun",   n:"총",   type:"shot",  dmg:2, up:0.6, cd:0.45, range:FW, sv:660, lv:1,
       col:"#8A94A6", acc:"#3A4150", d:"탄이 빨라요. 거리를 벌려도 닿아요" },  /* 3.57/s · 보스 12.3초 */
-    { id:"fan",   n:"부채", type:"melee", dmg:2, cd:0.72, range:84, both:true, lv:2,
+    { id:"fan",   n:"부채", type:"melee", dmg:2, up:0.6, cd:0.72, range:84, both:true, lv:2,
       col:"#FF9FC4", acc:"#B9A7FF", d:"앞뒤 양쪽을 동시에. 끼었을 때 강해요" } /* 한쪽 2.78/s · 양쪽 5.56/s */
   ],
 
@@ -1613,7 +1605,7 @@ var MJ = {
   ],
 
   UPGRADES:[
-    { id:"dmg",   t:"공격력 +1",    d:"무기와 상관없이 더 아프게", c:"#FF8D7A" },
+    { id:"dmg",   t:"공격력 ↑",     d:"한 방이 더 세져요", c:"#FF8D7A" },
     { id:"speed", t:"공격 속도 ↑",  d:"휘두르는 간격이 짧아져요", c:"#7FE0D0" },
     { id:"range", t:"공격 범위 ↑",  d:"더 멀리서도 닿아요",       c:"#B9A7FF" },
     { id:"walk",  t:"이동 속도 ↑",  d:"더 빨리 걸어요",           c:"#FFD45E" },
@@ -1634,7 +1626,7 @@ function makeBattle(char){
   g.choosing = false; g.cards = []; g.cursor = 0; g.curT = 0; g.lvFx = 0;
   g.wp = MJ.WEAPONS[Math.floor(Math.random()*MJ.WEAPONS.length)];
 
-  function dmgNow(){  return g.wp.dmg + g.up.dmg; }
+  function dmgNow(){  return Math.round((g.wp.dmg + g.wp.up*g.up.dmg)*10)/10; }
   function cdNow(){   return Math.max(0.10, g.wp.cd * g.up.cdMul); }
   function rangeNow(){ return g.wp.type === "shot" ? FW : g.wp.range + g.up.range; }
   function walkNow(){ return MJ.WALK * g.up.walk; }
@@ -1740,7 +1732,7 @@ function makeBattle(char){
   /* 피격 판정은 한 군데로 모은다 — 근접·화살·탄이 전부 이걸 쓴다 */
   function damage(f, amt, x){
     f.hp -= amt; f.flash = 0.18;
-    if (f.hp > 0){ g.burst(x, GY-20, "#FFFFFF", 5); return false; }
+    if (f.hp > 1e-6){ g.burst(x, GY-20, "#FFFFFF", 5); return false; }
     f.dead = 0.3;
     gainKill(f.x, Math.min(3, f.maxHp));   /* 무한 모드에서 체력이 늘어도 경험치는 그대로 */
     return true;
@@ -1749,7 +1741,7 @@ function makeBattle(char){
     var b = g.boss;
     b.hp -= amt; b.flash = 0.16;
     g.burst(b.x, GY-46, "#FFFFFF", 6);
-    if (b.hp <= 0){
+    if (b.hp <= 1e-6){
       b.dead = 0.9;
       g.combo++; g.comboT = 0;
       if (g.combo > g.bestCombo) g.bestCombo = g.combo;
@@ -2047,7 +2039,7 @@ function makeBattle(char){
     ctx.translate(0, -bob + lift);
     var mk = f.gnd ? "m_sprout" : f.maxHp>=3 ? "m_frog" : f.maxHp===2 ? "m_bat" : "m_slime", bat = mk==="m_bat";
     f.map = f.map || g.bgNow;                       /* 단계가 바뀌어도 나올 때 모습 그대로 */
-    if (gimg(mk+"_"+f.map)) mk += "_"+f.map;
+    mk += "_"+f.map;
     var mim = gimg(mk);
     if (mim){
       var fy = bat ? -6 : 0, fh = MJ.FOE[mk], hy = fy - fh - 11;
