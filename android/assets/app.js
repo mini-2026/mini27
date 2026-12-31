@@ -1696,7 +1696,7 @@ function drawFever(){
 var COIN_DIV = { mujjil:15, meogeo:38, neomeo:45, dalyeo:52 };   /* 1분에 버는 코인이 게임끼리 비슷하게 */
 /* 게임별 메달 기준 점수 [동, 은, 금] — 봇 측정(12/23): 동은 초보 중간, 은은 보통 중간, 금은 잘하는 봇 중간쯤.
    폴짝폴짝은 12/24 다시 재서 은·금을 낮춤 */
-var MEDAL = { mujjil:[20000,60000,80000], meogeo:[8000,20000,60000], neomeo:[8000,17000,28000], dalyeo:[6000,42000,250000] };
+var MEDAL = { mujjil:[20000,60000,70000], meogeo:[8000,20000,60000], neomeo:[8000,17000,28000], dalyeo:[6000,42000,250000] };
 var MEDAL_NM = ["", "동", "은", "금"];
 function medalOf(k){ if (k === "dalyeo" && S.g0) return 3;   /* 기준을 올리기 전에 딴 금메달은 그대로 */
   var b = S.best[k] || 0, n = 0; while (n < 3 && b >= MEDAL[k][n]) n++; return Math.max(n, S.m0[k] || 0); }
