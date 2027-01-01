@@ -14,7 +14,7 @@ var VH = 680, EXT = VH - FH;
 var OUT = "#4a3a2e";
 var GIMG = {};
 (function(){ if (typeof Image === "undefined") return;
-  ["f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_boss","m_boss_wind","m_boss_swing","m_boss_hit","m_slime_moon","m_sprout_cave","m_bat_lava","m_sprout_lava","m_slime_snow","m_bat_snow","m_sprout_snow","m_bat_abyss","m_sprout_abyss","m_frog_abyss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","u_shield","u_push","u_ice","u_dbl","t_tree","t_pine","t_cactus"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".webp"; GIMG[k] = i; });
+  ["f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_boss","m_boss_wind","m_boss_swing","m_boss_hit","m_slime_moon","m_sprout_cave","m_bat_lava","m_sprout_lava","m_slime_snow","m_bat_snow","m_sprout_snow","m_bat_abyss","m_sprout_abyss","m_frog_abyss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","u_shield","u_push","u_ice","u_dbl","t_tree","t_pine","t_cactus","t_star","t_moon","o_mound","x_bubble","x_ice","x_claw"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".webp"; GIMG[k] = i; });
   ["snow","night","desert","meadow","space"].forEach(function(k){ ["fl_","wl_"].forEach(function(p){ var i = new Image(); i.src = "img/"+p+k+".webp"; GIMG[p+k] = i; }); });
   ["meadow","desert","snow","night","lava","space","bush"].forEach(function(k){ var i = new Image(); i.src = "img/gr_"+k+".webp"; GIMG["gr_"+k] = i; });
   ["meadow","sky","dusk","space","night","snow","desert","mint","cave","lava","gold","abyss"].forEach(function(k){ var i = new Image(); i.src = "img/bg_"+k+".webp"; GIMG["bg_"+k] = i; }); })();
@@ -617,6 +617,8 @@ function makeDalyeo(char){
      예전엔 x=-18 / CW+18 에 4~7px 짜리를 찍어서 화면 가장자리에서 점처럼 보였다. */
   function roadside(ctx, deco, ink, sd){
     var i;
+    var spi = deco === "우주" && gimg(sd % 3 === 0 ? "t_star" : "t_moon");
+    if (spi){ dBox(ctx, spi, 0, 0, 34); return; }
     var RSK = { "초원":"t_tree", "사막":"t_cactus", "눈밭":"t_pine", "밤숲":"t_pine" }, rim = RSK[deco] && gimg(RSK[deco]);
     if (rim){
       ctx.save();
@@ -1012,6 +1014,15 @@ function makeNeomeo(char){
     if (f.k==="mole" && gimg("o_mole") && f.h/NN.MOLE.H > 0.02){
       ctx.save(); ctx.beginPath(); ctx.rect(-42,-90,84,90); ctx.clip();
       dFoot(ctx, gimg("o_mole"), 0, 8 + (1 - f.h/NN.MOLE.H)*58, 58, false); ctx.restore(); return;
+    }
+    var mnd = f.k==="mole" && gimg("o_mound");
+    if (mnd){                                     /* 흙더미 — 솟기 직전엔 흙이 튄다 */
+      dFoot(ctx, mnd, 0, 5, 32, false);
+      if (f.ph===1){
+        ctx.fillStyle = "#8C5F3A";
+        for (var mc=0;mc<3;mc++){ var mq = -0.5 - mc*0.6, mr = 24 + Math.sin(performance.now()/90+mc)*5; circ(ctx, Math.cos(mq)*mr, -18 + Math.sin(mq)*mr*0.5, 2.6); ctx.fill(); }
+      }
+      return;
     }
     if (f.k==="run"){
       ctx.beginPath(); ctx.ellipse(0,0,15,4.5,0,0,6.2832); ctx.fillStyle="rgba(74,58,46,.16)"; ctx.fill();
@@ -2090,10 +2101,9 @@ function makeBattle(char){
         }
       }
       if (f.ice && !(f.dead > 0)){                 /* 얼음 덩어리 */
-        rr(ctx, -31, fy-fh-4, 62, fh+7, 12); ctx.fillStyle = "rgba(170,222,255,.5)"; ctx.fill();
-        ctx.strokeStyle = "#7DBDE8"; ctx.lineWidth = 2.5; ctx.stroke();
-        ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 4; ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(-22, fy-fh+16); ctx.lineTo(-12, fy-fh+6); ctx.moveTo(-22, fy-fh+28); ctx.lineTo(-17, fy-fh+23); ctx.stroke();
+        var ici = gimg("x_ice");
+        if (ici){ ctx.save(); ctx.globalAlpha *= .64; ctx.imageSmoothingEnabled = true; ctx.drawImage(ici, -40, fy-fh-9, 80, fh+15); ctx.restore(); }
+        else { rr(ctx, -31, fy-fh-4, 62, fh+7, 12); ctx.fillStyle = "rgba(170,222,255,.5)"; ctx.fill(); }
       }
       ctx.restore(); return;
     }
@@ -2220,25 +2230,13 @@ function makeBattle(char){
     if (b.wind > 0){
       ctext(ctx, "!", 0, -MJ.BOSS-22, 30, "#FF6B6B", OUT);
       ctx.save(); ctx.globalAlpha = 0.35;
-      ctx.strokeStyle="#FF6B6B"; ctx.lineWidth=5; ctx.lineCap="round";
-      for (var q0=0;q0<3;q0++){
-        ctx.beginPath();
-        ctx.moveTo(face*(48 + q0*6), -72 + q0*18);
-        ctx.lineTo(face*(74 + q0*6), -50 + q0*18);
-        ctx.stroke();
-      }
+      var cli = gimg("x_claw"); ctx.translate(face*72, -56); ctx.scale(-face, 1); if (cli) dBox(ctx, cli, 0, 0, 74);
       ctx.restore();
     }
     /* 할퀴기 */
     if (b.swing > 0){
       ctx.save(); ctx.globalAlpha = Math.min(1,b.swing);
-      ctx.strokeStyle="#FFF1F1"; ctx.lineWidth=5; ctx.lineCap="round";
-      for (var q=0;q<3;q++){
-        ctx.beginPath();
-        ctx.moveTo(face*(48 + q*6), -72 + q*18);
-        ctx.lineTo(face*(74 + q*6), -50 + q*18);
-        ctx.stroke();
-      }
+      var cli = gimg("x_claw"); ctx.translate(face*72, -56); ctx.scale(-face, 1); if (cli) dBox(ctx, cli, 0, 0, 74);
       ctx.restore();
     }
     ctx.restore();
@@ -2479,10 +2477,7 @@ function makeBattle(char){
         if (g.wp.both) drawWeapon(ctx, -g.face);
         ctx.restore();
         if (g.shield > 0){                         /* 보호막 */
-          ctx.save(); ctx.translate(xs[i], GY-27); circ(ctx, 0, 0, 44);
-          ctx.fillStyle = "rgba(150,215,255,.2)"; ctx.fill(); ctx.strokeStyle = "rgba(150,215,255,.95)"; ctx.lineWidth = 3; ctx.stroke();
-          ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 4; ctx.lineCap = "round";
-          ctx.beginPath(); ctx.arc(0, 0, 34, 3.6, 4.4); ctx.stroke(); ctx.restore();
+          var bbi = gimg("x_bubble"); if (bbi) dBox(ctx, bbi, xs[i], GY-16, 104);
         }
       }
     }
