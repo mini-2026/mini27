@@ -1691,7 +1691,7 @@ var FX = {
   puff:    { img:"puff", n:5, col:"#E8E2F5", shape:"ring",  mode:"foot",  sp:0.95, size:6.4 },
   candyfx: { img:"candy", n:6, col:"#FF9FC4", shape:"dot",   mode:"orbit", r:26, sp:0.66, size:4.4 },
   moonfx:  { n:1, col:"#FFF3B8", shape:"moon",  mode:"halo",  sp:0.46, size:37  },
-  comet: { img:"spark", tint:1, tail:1, n:4, col:"#7FCBFF", shape:"drop", mode:"orbit", r:33, sp:0.50, size:5 },
+  comet: { img:"comet", aim:1, n:4, col:"#7FCBFF", shape:"drop", mode:"orbit", r:33, sp:0.40, size:7.5 },
   glow: { img:"circle", tint:1, n:1, col:"#6FD86A", shape:"ring", mode:"ground", sp:0.62, size:23 },
   /* ── 보석 전용 ── 여러 색을 섞는다 */
   firefly: { img:"firefly", n:8, cols:["#C8F06A","#FFE45E"], shape:"dot", mode:"rise", sp:0.30, size:4.6 },
@@ -1933,12 +1933,8 @@ function paintFx(ctx, id, t){
     var fi = f.img && fxImg(f, i);
     if (fi){
       var fk = sz*2.6 / Math.max(fi.width, fi.height);
-      if (f.tail){                                       /* 혜성 꼬리 — 지나온 길을 따라 */
-        for (var q=7;q>0;q--){ var ta = ang - q*0.07; ctx.globalAlpha = a*0.07*(8-q);
-          ctx.fillStyle = "#BFE6FF"; ctx.beginPath(); ctx.arc(Math.cos(ta)*f.r, -12 + Math.sin(ta)*f.r*0.5, sz*(0.62 - q*0.06), 0, 6.2832); ctx.fill(); }
-        ctx.globalAlpha = a;
-      }
       ctx.save(); ctx.translate(x, y); ctx.scale(fk, fk);
+      if (f.aim) ctx.rotate(Math.atan2(Math.cos(ang)*0.5, -Math.sin(ang)) - 2.47);   /* 혜성 머리를 가는 쪽으로 */
       if (f.mode === "fall" || f.mode === "rise") ctx.rotate(Math.sin(t*1.3 + i*1.7)*0.4);
       ctx.imageSmoothingEnabled = true; ctx.drawImage(fi, -fi.width/2, -fi.height/2); ctx.restore();
       continue;
@@ -2360,7 +2356,7 @@ var SPR = {}, SPR_LEFT = 0;
       ["walk","jump","hit"].forEach(function(p){ a.push([k+"_"+p, "img/a_"+k+"_"+p+".webp"]); }); return a; }, []));
   Object.keys(CSB).forEach(function(s){ Object.keys(CSB[s]).forEach(function(id){ L.push(["cs_"+s+"_"+id, "img/cs_"+s+"_"+id+".webp"]); }); });
   COSTUMES.bg.forEach(function(b){ if (b.id !== "none") L.push(["cs_bg_"+b.id, "img/cs_bg_"+b.id+".webp"]); });
-  "spark petal snow heart leaf bubble note drop ice coin flame bfly ember bolt blossom puff wave plume candy moon circle firefly confetti".split(" ").forEach(function(k){ L.push(["fx_"+k, "img/fx_"+k+".webp"]); });
+  "spark petal snow heart leaf bubble note drop ice coin flame bfly ember bolt blossom puff wave plume candy moon circle firefly confetti comet".split(" ").forEach(function(k){ L.push(["fx_"+k, "img/fx_"+k+".webp"]); });
   SPR_LEFT = L.length;
   L.forEach(function(p){
     var im = new Image();
