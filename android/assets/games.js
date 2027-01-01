@@ -14,7 +14,7 @@ var VH = 680, EXT = VH - FH;
 var OUT = "#4a3a2e";
 var GIMG = {};
 (function(){ if (typeof Image === "undefined") return;
-  ["f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_boss","m_boss_wind","m_boss_swing","m_boss_hit","m_slime_moon","m_sprout_cave","m_bat_lava","m_sprout_lava","m_slime_snow","m_bat_snow","m_sprout_snow","m_bat_abyss","m_sprout_abyss","m_frog_abyss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","u_shield","u_push","u_ice","u_dbl","t_tree","t_pine","t_cactus","t_star","t_moon","o_mound","x_bubble","x_ice","x_claw"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".webp"; GIMG[k] = i; });
+  ["f_apple","f_orange","f_grape","f_cherry","f_banana","f_bomb","f_basket","o_chick","o_squirrel","o_thorn","o_mole","o_fence","o_step","m_boss","m_boss_wind","m_boss_swing","m_boss_hit","m_slime_moon","m_sprout_cave","m_bat_lava","m_sprout_lava","m_slime_snow","m_bat_snow","m_sprout_snow","m_bat_abyss","m_sprout_abyss","m_frog_abyss","m_arrow","m_bullet","m_slash","w_sword","w_dagger","w_bow","w_gun","w_fan","ui_heart","ui_heart0","ui_star","ui_star0","u_dmg","u_speed","u_range","u_walk","u_heal","u_shield","u_push","u_ice","u_dbl","t_tree","t_pine","t_cactus","t_star","t_planet","o_mound","x_bubble","x_ice","x_claw"].forEach(function(k){ var i = new Image(); i.src = "img/"+k+".webp"; GIMG[k] = i; });
   ["snow","night","desert","meadow","space"].forEach(function(k){ ["fl_","wl_"].forEach(function(p){ var i = new Image(); i.src = "img/"+p+k+".webp"; GIMG[p+k] = i; }); });
   ["meadow","desert","snow","night","lava","space","bush"].forEach(function(k){ var i = new Image(); i.src = "img/gr_"+k+".webp"; GIMG["gr_"+k] = i; });
   ["meadow","sky","dusk","space","night","snow","desert","mint","cave","lava","gold","abyss"].forEach(function(k){ var i = new Image(); i.src = "img/bg_"+k+".webp"; GIMG["bg_"+k] = i; }); })();
@@ -617,8 +617,8 @@ function makeDalyeo(char){
      예전엔 x=-18 / CW+18 에 4~7px 짜리를 찍어서 화면 가장자리에서 점처럼 보였다. */
   function roadside(ctx, deco, ink, sd){
     var i;
-    var spi = deco === "우주" && gimg(sd % 3 === 0 ? "t_star" : "t_moon");
-    if (spi){ dBox(ctx, spi, 0, 0, 34); return; }
+    var spi = deco === "우주" && gimg(sd % 3 === 0 ? "t_star" : "t_planet");
+    if (spi){ dBox(ctx, spi, 0, 0, sd % 3 === 0 ? 34 : 42); return; }
     var RSK = { "초원":"t_tree", "사막":"t_cactus", "눈밭":"t_pine", "밤숲":"t_pine" }, rim = RSK[deco] && gimg(RSK[deco]);
     if (rim){
       ctx.save();
